@@ -3,12 +3,16 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>JoeZ-Lab — 張耀之的 Web 作品</title>
+<title>JoeZ-Lab — 張耀之的 Web 作品 | Web Works by JoeZ</title>
 <style>
 *{box-sizing:border-box}
 body{margin:0;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;background:#f2f4f6;color:#24303a;line-height:1.7}
 main{max-width:980px;margin:0 auto;padding:48px 20px 64px}
+.top{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;flex-wrap:wrap}
 h1{font-size:2.2rem;margin:0 0 8px;letter-spacing:.02em}
+.lang{display:flex;gap:8px;padding-top:8px}
+.lang button{font:inherit;font-size:.95rem;padding:6px 16px;border:1px solid #c8d6df;border-radius:999px;background:#fff;color:#5a6b78;cursor:pointer}
+.lang button[aria-pressed="true"]{background:#2e7d9b;border-color:#2e7d9b;color:#fff}
 .lead{color:#5a6b78;margin:0 0 36px;font-size:1.05rem}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:20px}
 .card{display:block;background:#fff;border:1px solid #dde5ea;border-radius:16px;padding:26px 24px;text-decoration:none;color:inherit;box-shadow:0 2px 10px rgba(36,48,58,.05)}
@@ -17,12 +21,21 @@ h1{font-size:2.2rem;margin:0 0 8px;letter-spacing:.02em}
 .card h2{margin:0 0 8px;font-size:1.35rem}
 .card p{margin:0;color:#5a6b78}
 footer{margin-top:44px;color:#8496a3;font-size:.9rem}
+[hidden]{display:none!important}
 </style>
 </head>
 <body>
 <main>
+<div class="top">
 <h1>JoeZ-Lab</h1>
-<p class="lead">這裡是張耀之（JoeZ）的 Web 作品存放處，每個作品都可以直接在瀏覽器開啟使用，不用安裝。</p>
+<div class="lang" role="group" aria-label="Language / 語言">
+<button type="button" id="btn-zh" aria-pressed="true">繁體中文</button>
+<button type="button" id="btn-en" aria-pressed="false">English</button>
+</div>
+</div>
+
+<section data-lang="zh">
+<p class="lead">這裡是JoeZ的 Web 作品存放處，每個作品都可以直接在瀏覽器開啟使用。</p>
 <div class="grid">
 <a class="card" href="epub-writer/">
 <span class="tag">寫作工具</span>
@@ -41,6 +54,49 @@ footer{margin-top:44px;color:#8496a3;font-size:.9rem}
 </a>
 </div>
 <footer>JoeZ-Lab — 作品陸續整理中。</footer>
+</section>
+
+<section data-lang="en" hidden>
+<p class="lead">This is where JoeZ keeps his web works. Every piece opens and runs right in your browser.</p>
+<div class="grid">
+<a class="card" href="epub-writer/">
+<span class="tag">Writing Tool</span>
+<h2>EPUB Writer</h2>
+<p>An offline ebook editor. Your manuscript is processed locally in your browser, and you can export it as an EPUB when you are done.</p>
+</a>
+<a class="card" href="piano-pet/">
+<span class="tag">Music Game</span>
+<h2>Piano Pet</h2>
+<p>A MIDI sight-reading game where a Shiba Inu keeps you company while you practice. Load a MIDI file or connect a USB keyboard.</p>
+</a>
+<a class="card" href="fft-hdmi/">
+<span class="tag">EMC Demo</span>
+<h2>FFT Demo</h2>
+<p>An interactive look at the spectral characteristics of HDMI signals, showing how the dot clock forms harmonics in the spectrum.</p>
+</a>
+</div>
+<footer>JoeZ-Lab — More works are being added.</footer>
+</section>
 </main>
+<script>
+(function(){
+  var sections=document.querySelectorAll('[data-lang]');
+  var btnZh=document.getElementById('btn-zh');
+  var btnEn=document.getElementById('btn-en');
+  function setLang(lang){
+    sections.forEach(function(s){ s.hidden = s.getAttribute('data-lang')!==lang; });
+    btnZh.setAttribute('aria-pressed', lang==='zh' ? 'true' : 'false');
+    btnEn.setAttribute('aria-pressed', lang==='en' ? 'true' : 'false');
+    document.documentElement.lang = lang==='zh' ? 'zh-Hant' : 'en';
+    try{ localStorage.setItem('joez-lab-lang', lang); }catch(e){}
+  }
+  btnZh.addEventListener('click', function(){ setLang('zh'); });
+  btnEn.addEventListener('click', function(){ setLang('en'); });
+  var saved=null;
+  try{ saved=localStorage.getItem('joez-lab-lang'); }catch(e){}
+  if(saved==='en'||saved==='zh'){ setLang(saved); }
+  else if((navigator.language||'').toLowerCase().indexOf('zh')!==0){ setLang('en'); }
+})();
+</script>
 </body>
 </html>
