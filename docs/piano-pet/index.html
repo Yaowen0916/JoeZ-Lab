@@ -1,0 +1,950 @@
+<!doctype html><html lang="zh-Hant"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Piano Pet — 高音譜號・左右手配色版</title>
+<style>*{box-sizing:border-box}html,body{height:100%}body{font-family:system-ui;background:#101820;color:#eaf6ff;margin:0;display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden;-webkit-tap-highlight-color:transparent}header{padding:8px 10px;background:#0d2138;display:flex;flex-direction:column;gap:5px;font-size:14px}header .row{display:flex;gap:6px;flex-wrap:nowrap;align-items:center;width:100%}header select{min-width:0;flex:1 1 0}#track{flex:1.5 1 0}header .ttl{white-space:nowrap}#demo{margin-left:auto;background:#38d6f5;color:#06283a;font-weight:800;border:0;padding:6px 14px;cursor:pointer}#demo.playing{background:#ff8c1a;color:#fff}#file{display:none}.filebtn{background:#e9eef3;color:#111;border-radius:6px;padding:4px 10px;cursor:pointer;font-size:15px;white-space:nowrap}button,select{white-space:nowrap;border-radius:6px}button,select,input{font-size:15px}main{padding:8px;display:flex;flex-direction:column;flex:1;min-height:0}canvas{background:#fff;border-radius:10px;width:100%;flex:1 1 auto;min-height:0;display:block}.keys{position:relative;height:26vh;height:26dvh;min-height:110px;flex:none;touch-action:none;user-select:none;-webkit-user-select:none;background:#222;border-radius:10px;overflow:hidden;margin-top:12px}.w{position:absolute;bottom:0;background:#fff;border:1px solid #999;box-sizing:border-box;cursor:pointer}.b{position:absolute;top:0;background:#111;z-index:2;cursor:pointer}.w.on,.b.on{background:#38d6f5;box-shadow:inset 0 -6px 0 #0003}.w.on-right,.b.on-right{background:#f77f00;box-shadow:inset 0 -6px 0 #0003}.w.on-left,.b.on-left{background:#4361ee;box-shadow:inset 0 -6px 0 #0003}.keylab{position:absolute;left:0;right:0;bottom:4px;text-align:center;font-size:11px;pointer-events:none;color:#333;font-weight:700;line-height:1}.b .keylab{color:#fff;font-size:9px;bottom:6px}.keylab sup,.keylab sub{font-size:8px}#notation{flex:0 1 auto}.modebtn.active{background:#38d6f5;color:#06283a;font-weight:800}#playrow{display:none}.legend{display:inline-flex;gap:8px;align-items:center;white-space:nowrap}.sw{width:14px;height:14px;border-radius:3px;display:inline-block}.sw.t{background:#f77f00}.sw.b{background:#4361ee}#seek{flex:1 1 120px;min-width:60px}input[type=range]{accent-color:#38d6f5}.hint-right{--hintc:#ff8c1a}.hint-left{--hintc:#2477ff}.w.hint-right,.w.hint-left,.b.hint-right,.b.hint-left{outline:3px dashed var(--hintc);outline-offset:-7px;box-shadow:inset 0 0 0 2px #fffc;animation:hintpulse .8s ease-in-out infinite alternate}.w.hint-right,.w.hint-left{z-index:1}.b.hint-right,.b.hint-left{z-index:3}.w.hint-right::after,.w.hint-left::after,.b.hint-right::after,.b.hint-left::after{content:'\25BC';position:absolute;top:2px;left:50%;transform:translateX(-50%);color:var(--hintc);font-size:13px;line-height:1;text-shadow:0 0 3px #fff,0 0 3px #fff;pointer-events:none;animation:hintbob .8s ease-in-out infinite alternate}.b.hint-right::after,.b.hint-left::after{font-size:9px;top:1px}@keyframes hintpulse{from{outline-offset:-9px}to{outline-offset:-5px}}@keyframes hintbob{from{margin-top:0}to{margin-top:4px}}.keyhint{display:inline-flex;align-items:center;gap:4px;background:#e9eef3;color:#111;border-radius:6px;padding:4px 10px;cursor:pointer;white-space:nowrap}.keyhint input{width:17px;height:17px;margin:0;accent-color:#ff8c1a}.keyhint .dot{display:inline-block;width:9px;height:9px;border-radius:50%;vertical-align:-1px;background:transparent;border:3px dashed #ff8c1a}.keyhint .dot.b{border-color:#2477ff}.stat{font-size:clamp(14px,4vw,18px);margin:6px 0}#audiotip{display:none;color:#ffd166;font-size:13px;margin:2px 0}@media(pointer:coarse){#audiotip{display:block}}.hint{color:#a9c7de}main{position:relative}#pom{position:fixed;right:10px;bottom:calc(26vh + 26px);bottom:calc(26dvh + 26px);z-index:20;pointer-events:none;text-align:center;opacity:1;transform:none;transition:transform .6s ease,opacity .6s ease}#pom.away{opacity:0;transform:translate(140px,-120px) rotate(18deg) scale(.7)}#pom.happy .pomart{animation:pombounce .55s ease infinite alternate}#pom.show{animation:pompop 2.4s ease both}@keyframes pombounce{from{transform:translateY(0)}to{transform:translateY(-16px) rotate(-3deg)}}#pom .pomart{width:clamp(68px,17vw,108px);height:auto;display:block;margin:auto;filter:drop-shadow(0 8px 14px #0008)}#vpom .pomart{width:78px;height:auto;display:block}#pom .msg{background:#fff;color:#17324a;border-radius:999px;padding:6px 14px;font-weight:800;box-shadow:0 6px 18px #0006}@keyframes pompop{0%{opacity:0;transform:translateY(90px) scale(.55) rotate(-6deg)}18%{opacity:1;transform:translateY(-18px) scale(1.12) rotate(4deg)}32%{transform:translateY(0) scale(1)}45%{transform:translateY(-24px) rotate(-3deg)}60%{transform:translateY(0)}82%{opacity:1}100%{opacity:0;transform:translateY(70px) scale(.75)}}
+#vs{display:none;flex:1;min-height:0;flex-direction:column;gap:8px}
+#arena{position:relative;height:92px;background:linear-gradient(90deg,#17324a 50%,#4a2c17 50%);border-radius:12px;overflow:hidden}
+#arena .mid{position:absolute;left:50%;top:0;bottom:0;width:3px;background:#fff8}
+#vpom,#vmuse{position:absolute;bottom:4px;transition:transform .7s ease;z-index:3}
+#vmuse .museart{width:78px;height:auto;display:block;filter:drop-shadow(0 6px 10px #0007)}
+#vpom{left:12%}#vmuse{right:12%}
+#vpom.fight{transform:translateX(38vw) rotate(-12deg) scale(1.25)}
+#vmuse.fight{transform:translateX(-38vw) rotate(12deg) scale(1.25)}
+#vmsg{position:absolute;left:50%;top:8px;transform:translateX(-50%);background:#fff;color:#17324a;border-radius:999px;padding:4px 14px;font-weight:800;white-space:nowrap}
+#panels{display:grid;grid-template-columns:1fr 1fr;gap:8px;flex:1;min-height:0}
+.panel{display:flex;flex-direction:column;min-width:0}
+.panel h3{margin:2px 0;font-size:16px}
+.panel canvas{flex:1;min-height:140px}
+.vkeys{position:relative;height:18vh;height:18dvh;min-height:90px;touch-action:none;background:#222;border-radius:10px;overflow:hidden;margin-top:6px}
+body.playmode .keys{height:19vh;height:19dvh;min-height:84px}body.playmode .hint{display:none}
+/* iPad 直式/橫式與小筆電：控制列可換行、譜面填滿、琴鍵比例收斂 */
+@media(max-width:1180px){
+ header .row{flex-wrap:wrap}
+ header select{flex:1 1 30%}
+ #track{flex:1 1 30%}
+ .keys{height:24vh;height:24dvh}
+ #pom{bottom:calc(24vh + 22px);bottom:calc(24dvh + 22px)}
+ #pom .pomart{width:clamp(64px,11vw,96px)}
+ .hint{font-size:13px}
+}
+/* iPad 橫式/矮螢幕：壓低琴鍵與標題列，譜面不被擠掉 */
+@media(max-height:860px) and (min-width:641px){
+ .keys{height:21vh;height:21dvh;min-height:96px}
+ body.playmode .keys{height:17vh;height:17dvh;min-height:78px}
+ #pom{bottom:calc(21vh + 18px);bottom:calc(21dvh + 18px)}
+ #pom .pomart{width:64px}
+ #pom .msg{font-size:12px;padding:4px 9px}
+ .hint{display:none}
+ header{padding:6px 10px;gap:4px}
+}
+/* iPhone 直式 */
+@media(max-width:640px){
+ header{padding:6px;gap:4px;font-size:13px}
+ header .ttl{display:none}
+ header .row{gap:4px;flex-wrap:wrap}
+ button,select,.filebtn{font-size:14px;padding:6px 8px;min-height:36px}
+ header select{flex:1 1 44%}
+ #track{flex:1 1 100%}
+ .keyhint{padding:5px 7px;min-height:36px}
+ main{padding:5px}
+ .keys{height:25vh;height:25dvh;min-height:118px;margin-top:6px}
+ body.playmode .keys{height:20vh;height:20dvh;min-height:92px}
+ .stat{font-size:14px;margin:5px 0}
+ .hint{display:none}
+ #pom .pomart{width:58px}
+ #pom{right:6px;bottom:calc(25vh + 16px);bottom:calc(25dvh + 16px)}
+ #pom .msg{font-size:11px;padding:3px 8px}
+ #vmuse .museart{width:52px}#vpom .pomart{width:52px}
+ #arena{height:68px;flex:none}
+ #panels{grid-template-columns:1fr;grid-template-rows:1fr 1fr}
+ .panel h3{font-size:13px}
+ .panel canvas{min-height:0}
+ .vkeys{height:11vh;height:11dvh;min-height:64px}
+ #vs{padding:5px}
+}
+/* iPhone 橫式：譜面與琴鍵左右比例，控制列壓扁 */
+@media(max-height:500px) and (max-width:950px){
+ header{padding:4px 6px;gap:3px}
+ button,select,.filebtn{font-size:12px;padding:3px 6px;min-height:28px}
+ .keyhint{min-height:28px;padding:3px 6px}
+ .keys{height:30vh;height:30dvh;min-height:76px}
+ .stat{font-size:12px;margin:2px 0}
+ #pom .pomart{width:44px}
+ #pom .msg{display:none}
+ #pom{bottom:calc(30vh + 10px);bottom:calc(30dvh + 10px)}
+}
+
+.staffwrap{position:relative;flex:1 1 auto;min-height:150px;background:#fff;border-radius:10px;overflow:hidden}
+.staffwrap canvas{position:absolute;inset:0;width:100%;height:100%;background:transparent;border-radius:0;flex:none}
+@media(max-width:640px){
+ #track{display:none}html.js-ok #track{display:block}
+ button,select,.filebtn{font-size:13px;padding:5px 7px;min-height:32px}
+ .keyhint{padding:4px 6px;min-height:32px}
+ #audiotip{font-size:12px}
+ .stat{font-size:13px}
+ /* iPhone「檔案」/Safari 工具列佔高時，譜面先縮小，琴鍵不可被擠出畫面 */
+ header{flex:none;max-height:46dvh;overflow-y:auto}
+ main{flex:1 1 0;min-height:0}
+ .staffwrap{flex:1 1 0;min-height:72px}
+ .stat,#audiotip{flex:none}
+ .keys{flex:0 0 23dvh;height:23dvh;min-height:104px}
+ body.playmode .keys{flex-basis:19dvh;height:19dvh;min-height:88px}
+ #pom{bottom:calc(23dvh + 14px)}
+}
+
+/* App 內 Space 版：底部安全區、觸控目標、頁內提示 */
+:root{color-scheme:dark;--botpad:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+main{padding-bottom:calc(8px + var(--botpad))}
+#vs{padding:8px;padding-bottom:calc(8px + var(--botpad))}
+#pom{bottom:calc(26dvh + 26px + var(--botpad))}
+button,select,.filebtn,.keyhint{min-height:36px}
+.filebtn{display:inline-flex;align-items:center}
+.keyhint input{width:20px;height:20px}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 10px);transform:translate(-50%,-16px);z-index:60;max-width:min(92vw,560px);background:#fff8e1;color:#4a3200;border:2px solid #f0b429;border-radius:12px;padding:10px 14px;font-size:14px;font-weight:700;line-height:1.5;white-space:pre-wrap;box-shadow:0 10px 28px #000a;opacity:0;pointer-events:none;transition:opacity .25s ease,transform .25s ease}
+#toast.show{opacity:1;transform:translate(-50%,0)}
+@media(max-width:1180px){#pom{bottom:calc(24dvh + 22px + var(--botpad))}}
+@media(max-height:860px) and (min-width:641px){#pom{bottom:calc(21dvh + 18px + var(--botpad))}}
+@media(max-width:640px){
+ main{padding-bottom:calc(5px + var(--botpad))}
+ #vs{padding:5px;padding-bottom:calc(5px + var(--botpad))}
+ button,select,.filebtn,.keyhint{min-height:36px}
+ #pom{bottom:calc(23dvh + 14px + var(--botpad))}
+}
+@media(max-height:500px) and (max-width:950px){
+ header{flex:none;max-height:52dvh;overflow-y:auto}
+ button,select,.filebtn,.keyhint{min-height:36px}
+ #pom{bottom:calc(30dvh + 10px + var(--botpad))}
+}
+@media(prefers-reduced-motion:reduce){
+ .w.hint-right,.w.hint-left,.b.hint-right,.b.hint-left,
+ .w.hint-right::after,.w.hint-left::after,.b.hint-right::after,.b.hint-left::after,
+ #pom.happy .pomart,#pom.show{animation:none}
+}
+
+/* 手機競賽模式：上下兩面板都要看得到譜面與琴鍵；柴犬不遮分數文字 */
+@media(max-width:640px){
+ .stat,#audiotip{padding-right:118px}
+ #pom .pomart{width:50px}
+ #arena{height:56px}
+ #vmsg{font-size:13px;max-width:94%;white-space:normal;text-align:center;line-height:1.35}
+ #vmuse .museart{width:44px}#vpom .pomart{width:44px}
+ #panels{grid-template-rows:minmax(0,1fr) minmax(0,1fr)}
+ .panel{min-height:0}
+ .vkeys{height:9dvh;min-height:52px}
+}
+@media(max-height:500px) and (max-width:950px){
+ #arena{height:48px}
+ #panels{grid-template-columns:1fr 1fr;grid-template-rows:none}
+ .vkeys{height:14dvh;min-height:48px}
+ .stat{padding-right:70px}
+}
+
+#petbtn{background:#ffe9c4;color:#6b3d00;font-weight:700;border:0;padding:6px 10px;cursor:pointer}
+#pom.petpop .face{animation:petpop .6s ease}
+#vpom.petpop{animation:petpop .6s ease}
+@keyframes petpop{0%{transform:scale(.55) rotate(-7deg)}55%{transform:scale(1.16) rotate(3deg)}100%{transform:scale(1) rotate(0)}}
+@media(prefers-reduced-motion:reduce){#pom.petpop .face,#vpom.petpop{animation:none}}
+</style>
+<header><div class=row><label class=filebtn for=file>選 MIDI 檔</label><input type=file id=file accept=".mid,.midi"><button id=sample>範例</button><button class="modebtn active" data-mode="learn">學習</button><button class=modebtn data-mode="vs">競賽</button><button class=modebtn data-mode="play">播放</button><button id=reset>重來</button><button id=petbtn title="隨機換一隻寵物陪你彈（不會連續抽到同一隻）">🐾 換寵物</button><button id=demo title="DEMO：示範播放目前譜面。DEMO 中學生一按琴鍵，DEMO 聲音立刻關掉（畫面繼續閃鍵引導），只留學生彈出的聲音；再按停止">▶ DEMO</button></div><div class=row><button id=midi title="連接後分開選：輸入=USB鍵盤；輸出=Windows微軟合成器或USB音源">連接 MIDI</button><select id=in title="輸入：你彈的鍵盤"><optgroup label="不用裝置"><option value="none">輸入：螢幕／電腦鍵盤</option></optgroup><optgroup label="USB／外接 MIDI 輸入（你彈的鍵盤）"><option value="__usb_in__">輸入 USB：外接 MIDI 鍵盤（選了連接）</option></optgroup></select><select id=out title="輸出：聲音從哪裡出，三種分開不要混"><optgroup label="瀏覽器內建（非微軟）"><option value="">輸出：瀏覽器合成（預設・會出聲）</option></optgroup><optgroup label="Windows 系統"><option value="__windows__">輸出：Windows 微軟 MIDI 合成器</option></optgroup><optgroup label="USB／外接 MIDI 輸出（SC-8850／MT-32 等）"><option value="__usb__">輸出 USB：SC-8850／MT-32 等</option></optgroup></select><select id=track></select></div><div class=row><button id=hintbtn>提示音名：關</button><select id=notation title="譜面顯示切換：五線譜／音名／數字簡譜（簡譜 1=C，# 是升記號，數字上點高八度、下點低八度）"><option value="staff">譜面：五線譜（只有高音譜號）</option><option value="name">譜面：音名</option><option value="jianpu">譜面：數字簡譜 1=C</option></select><label class=keyhint title="暗示＝呼吸虛線框＋▼（鍵面不填色）：學習框目前要按的鍵、播放框下一個要響的音；彈奏／發聲＝中央C（含）以上右手整鍵實心橘、中央C以下左手整鍵實心藍。兩者不同，不要混。勾選即時生效不必重播"><input type=checkbox id=keyhint>暗示 <span class="dot t"></span>右手（中央C以上） <span class="dot b"></span>左手（中央C以下）</label><label class=keyhint title="勾選後你按的琴鍵（對或錯）都發聲；取消則按鍵不發聲（DEMO／播放不受影響）"><input type=checkbox id=keysound checked>鍵盤發聲</label></div><div class=row id=playrow><button id=playpause>▶ 播放</button><button id=playstop>⏹ 停止</button><label class=keyhint>速度 <input type=range id=speed min=0.4 max=1.6 step=0.05 value=1 style="width:90px"><span id=speedv>1.00×</span></label><label class=keyhint><input type=checkbox id=loop>循環</label><select id=track2 title="播放第二聲道（獨立高音譜表；音符與琴鍵依中央C分左右手色）"><option value="">聲道二：無</option></select><input type=range id=seek min=0 max=1000 value=0 title="進度"><span class=legend><span><i class="sw t"></i>右手橘（中央C以上）</span><span><i class="sw b"></i>左手藍（中央C以下）</span></span></div></header><div id=toast role=status aria-live=polite></div>
+<main><div class=staffwrap id=staffwrap><canvas id=staff>五線譜</canvas></div><div class=stat id=stat>範例譜面・點琴鍵就能彈</div><noscript><div class=stat>PianoShiba 需要 JavaScript 才能顯示譜面與琴鍵。</div></noscript><div id=audiotip>🔊 沒聲音：先點一下琴鍵開啟聲音；iPhone 請關閉靜音開關、調高音量。</div><div class=hint id=outhint>預設瀏覽器合成出聲。MPK 等 USB 鍵盤選在「輸入」，它沒有發聲器、不要選作輸出；外接聲音選 SC-8850／MT-32。右上 ▶ DEMO 示範；DEMO 中學生一按鍵，DEMO 聲音關掉、只留學生聲音（閃鍵引導繼續）。</div><div class=keys id=keys aria-label="琴鍵"></div></main><script>
+(function(){var k=document.getElementById('keys');if(!k||k.children.length)return;
+ var lo=48,hi=72,whites=[],n,i,wi=0,last=0;
+ function tone(note){try{var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+  var ac=window.__psFallbackAC||(window.__psFallbackAC=new AC());if(ac.resume)ac.resume();
+  var o=ac.createOscillator(),g=ac.createGain();o.type='triangle';
+  o.frequency.value=440*Math.pow(2,(note-69)/12);g.gain.value=.25;
+  o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.55)}catch(e){}}
+ function hit(el,note){var now=Date.now();if(now-last<80)return;last=now;
+  el.className+=(note>=60?' on-right':' on-left');tone(note);
+  setTimeout(function(){el.className=el.className.replace(/ on-(right|left)/g,'')},220)}
+ function bind(el,note){var fn=function(e){if(e&&e.preventDefault)e.preventDefault();hit(el,note)};
+  if(window.PointerEvent)el.addEventListener('pointerdown',fn);
+  else{el.addEventListener('touchstart',fn);el.addEventListener('mousedown',fn)}}
+ for(n=lo;n<=hi;n++)if([1,3,6,8,10].indexOf(n%12)<0)whites.push(n);
+ for(i=0;i<whites.length;i++){var d=document.createElement('div');d.className='w';d.setAttribute('data-n',whites[i]);
+  d.style.left=(i*100/whites.length)+'%';d.style.width=(100/whites.length)+'%';d.style.height='100%';
+  bind(d,whites[i]);k.appendChild(d)}
+ for(n=lo;n<=hi;n++){if([1,3,6,8,10].indexOf(n%12)>=0){var b=document.createElement('div');b.className='b';b.setAttribute('data-n',n);
+   b.style.left=((wi-.32)*100/whites.length)+'%';b.style.width=(.64*100/whites.length)+'%';b.style.height='62%';
+   bind(b,n);k.appendChild(b)}else wi++}
+})();
+</script><section id=vs><div id=arena><div class=mid></div><div id=vmsg>挑戰賽：連對 8 次衝去隔壁打架！</div><div id=vpom><svg class="pomart" viewBox="0 0 120 104" role="img" aria-label="柴犬">
+<!-- 捲尾：柴犬標誌性的捲在背上的尾巴 -->
+<path d="M30 86C10 84 6 58 22 48c13-8 28 3 23 16-4 10-18 9-20-1" fill="none" stroke="#c97b3f" stroke-width="13" stroke-linecap="round"/>
+<path d="M28 82C16 79 14 63 24 55c8-6 17 1 14 8" fill="none" stroke="#fff1dc" stroke-width="5" stroke-linecap="round"/>
+<!-- 三角立耳 -->
+<path d="M34 34 38 6l20 20z" fill="#b96a32"/><path d="M64 25 84 5l5 30z" fill="#b96a32"/>
+<path d="M40 27l2-13 10 11z" fill="#f7c8a0"/><path d="M71 22l9-10 3 16z" fill="#f7c8a0"/>
+<!-- 頭：赤柴短毛、狐狸臉 -->
+<path d="M60 18c22 0 36 14 36 34 0 21-16 36-36 36S24 73 24 52c0-20 14-34 36-34z" fill="#d9904f"/>
+<!-- 白色裏白：臉頰與口鼻 -->
+<path d="M28 58c6 18 18 30 32 30s26-12 32-30c-8 4-14 3-19-3-4 6-8 8-13 8s-9-2-13-8c-5 6-11 7-19 3z" fill="#fff4e3"/>
+<ellipse cx="60" cy="66" rx="16" ry="12" fill="#fffaf0"/>
+<!-- 眉毛白點 -->
+<ellipse cx="45" cy="40" rx="5" ry="3" fill="#ffe8c8" transform="rotate(-12 45 40)"/>
+<ellipse cx="76" cy="40" rx="5" ry="3" fill="#ffe8c8" transform="rotate(12 76 40)"/>
+<!-- 眼睛 -->
+<path d="M39 50q6-6 12 0-6 4-12 0z" fill="#2b160c"/><path d="M70 50q6-6 12 0-6 4-12 0z" fill="#2b160c"/>
+<circle cx="46" cy="48.5" r="1.6" fill="#fff"/><circle cx="77" cy="48.5" r="1.6" fill="#fff"/>
+<!-- 鼻子與柴犬微笑 -->
+<ellipse cx="60" cy="63" rx="6" ry="4.5" fill="#24120c"/>
+<path d="M60 67v4M47 69q6 7 13 3 7 4 13-3" fill="none" stroke="#5b2d16" stroke-width="2.6" stroke-linecap="round"/>
+<path d="M54 75q6 6 12 0-1 7-6 7t-6-7z" fill="#ff8fa3"/>
+<!-- 紅項圈與鈴鐺 -->
+<path d="M38 84q22 10 44 0l-3 9q-19 7-38 0z" fill="#d64541"/>
+<circle cx="60" cy="94" r="5" fill="#ffd166" stroke="#d99a2b" stroke-width="1.5"/>
+<!-- 胸口白毛與前腳 -->
+<path d="M48 92h24l-4 10H52z" fill="#fff4e3"/>
+<ellipse cx="44" cy="100" rx="10" ry="4.5" fill="#fff1dc"/><ellipse cx="77" cy="100" rx="10" ry="4.5" fill="#fff1dc"/>
+</svg></div><div id=vmuse><svg class="museart" viewBox="0 0 120 104" role="img" aria-label="Muse寶寶">
+<!-- 星星觸角 -->
+<path d="M60 22v-9" stroke="#38d6f5" stroke-width="4" stroke-linecap="round"/>
+<path d="M60 2l3.2 6.5 7.1 1-5.1 5 1.2 7.1L60 18.3l-6.4 3.3 1.2-7.1-5.1-5 7.1-1z" fill="#ffd166" stroke="#f39a2e" stroke-width="1.6" stroke-linejoin="round"/>
+<!-- 薄荷藍寶寶帽／身體 -->
+<path d="M25 58c0-24 15-40 35-40s35 16 35 40c0 25-15 42-35 42S25 83 25 58z" fill="#7fe7dc"/>
+<path d="M25 58c0-24 15-40 35-40 5 0 10 1 14 3-18 3-30 18-31 39-1 19 8 34 22 40-22-2-40-18-40-42z" fill="#38d6f5" opacity=".55"/>
+<circle cx="27" cy="48" r="10" fill="#38d6f5"/><circle cx="93" cy="48" r="10" fill="#38d6f5"/>
+<circle cx="27" cy="48" r="5" fill="#ffd6e8"/><circle cx="93" cy="48" r="5" fill="#ffd6e8"/>
+<!-- 奶油臉 -->
+<ellipse cx="60" cy="55" rx="27" ry="24" fill="#fff6e8"/>
+<path d="M38 40q8-10 22-10t22 10q-11-5-22-5t-22 5z" fill="#ffb84d"/>
+<circle cx="49" cy="54" r="5" fill="#263238"/><circle cx="72" cy="54" r="5" fill="#263238"/>
+<circle cx="50.7" cy="52.2" r="1.7" fill="#fff"/><circle cx="73.7" cy="52.2" r="1.7" fill="#fff"/>
+<ellipse cx="41" cy="64" rx="6" ry="3.5" fill="#ffb3c7"/><ellipse cx="80" cy="64" rx="6" ry="3.5" fill="#ffb3c7"/>
+<path d="M52 65q8 8 16 0" fill="none" stroke="#7a3d16" stroke-width="3" stroke-linecap="round"/>
+<path d="M57 70q3 5 7 0-1 6-4 6t-3-6z" fill="#ff8fa3"/>
+<!-- 小手、圍兜音符、腳 -->
+<ellipse cx="27" cy="78" rx="9" ry="7" fill="#fff6e8" transform="rotate(25 27 78)"/>
+<ellipse cx="93" cy="78" rx="9" ry="7" fill="#fff6e8" transform="rotate(-25 93 78)"/>
+<path d="M46 82h28l-4 15H50z" fill="#fff" opacity=".92"/>
+<path d="M66 84v10" stroke="#e85d04" stroke-width="3" stroke-linecap="round"/>
+<ellipse cx="62" cy="95" rx="5" ry="3.6" fill="#e85d04" transform="rotate(-18 62 95)"/>
+<path d="M66 84q7 1 7 7-4-4-7-3z" fill="#e85d04"/>
+<ellipse cx="45" cy="101" rx="10" ry="4" fill="#263238"/><ellipse cx="76" cy="101" rx="10" ry="4" fill="#263238"/>
+</svg></div></div>
+<div id=panels>
+<div class=panel><h3>🐾 <span id=vpetname>柴犬</span>（你・左）<span id=vstatL></span></h3><canvas id=staffL></canvas><div class=vkeys id=keysL></div></div>
+<div class=panel><h3>✨ Muse寶寶（右）<span id=vstatR></span></h3><canvas id=staffR></canvas><div class=vkeys id=keysR></div></div>
+</div><div class=hint>連對 8 次衝去隔壁打架，對手 -300 分。</div></section><div id=pom aria-live=polite><div class=face><svg class="pomart" viewBox="0 0 120 104" role="img" aria-label="柴犬">
+<!-- 捲尾：柴犬標誌性的捲在背上的尾巴 -->
+<path d="M30 86C10 84 6 58 22 48c13-8 28 3 23 16-4 10-18 9-20-1" fill="none" stroke="#c97b3f" stroke-width="13" stroke-linecap="round"/>
+<path d="M28 82C16 79 14 63 24 55c8-6 17 1 14 8" fill="none" stroke="#fff1dc" stroke-width="5" stroke-linecap="round"/>
+<!-- 三角立耳 -->
+<path d="M34 34 38 6l20 20z" fill="#b96a32"/><path d="M64 25 84 5l5 30z" fill="#b96a32"/>
+<path d="M40 27l2-13 10 11z" fill="#f7c8a0"/><path d="M71 22l9-10 3 16z" fill="#f7c8a0"/>
+<!-- 頭：赤柴短毛、狐狸臉 -->
+<path d="M60 18c22 0 36 14 36 34 0 21-16 36-36 36S24 73 24 52c0-20 14-34 36-34z" fill="#d9904f"/>
+<!-- 白色裏白：臉頰與口鼻 -->
+<path d="M28 58c6 18 18 30 32 30s26-12 32-30c-8 4-14 3-19-3-4 6-8 8-13 8s-9-2-13-8c-5 6-11 7-19 3z" fill="#fff4e3"/>
+<ellipse cx="60" cy="66" rx="16" ry="12" fill="#fffaf0"/>
+<!-- 眉毛白點 -->
+<ellipse cx="45" cy="40" rx="5" ry="3" fill="#ffe8c8" transform="rotate(-12 45 40)"/>
+<ellipse cx="76" cy="40" rx="5" ry="3" fill="#ffe8c8" transform="rotate(12 76 40)"/>
+<!-- 眼睛 -->
+<path d="M39 50q6-6 12 0-6 4-12 0z" fill="#2b160c"/><path d="M70 50q6-6 12 0-6 4-12 0z" fill="#2b160c"/>
+<circle cx="46" cy="48.5" r="1.6" fill="#fff"/><circle cx="77" cy="48.5" r="1.6" fill="#fff"/>
+<!-- 鼻子與柴犬微笑 -->
+<ellipse cx="60" cy="63" rx="6" ry="4.5" fill="#24120c"/>
+<path d="M60 67v4M47 69q6 7 13 3 7 4 13-3" fill="none" stroke="#5b2d16" stroke-width="2.6" stroke-linecap="round"/>
+<path d="M54 75q6 6 12 0-1 7-6 7t-6-7z" fill="#ff8fa3"/>
+<!-- 紅項圈與鈴鐺 -->
+<path d="M38 84q22 10 44 0l-3 9q-19 7-38 0z" fill="#d64541"/>
+<circle cx="60" cy="94" r="5" fill="#ffd166" stroke="#d99a2b" stroke-width="1.5"/>
+<!-- 胸口白毛與前腳 -->
+<path d="M48 92h24l-4 10H52z" fill="#fff4e3"/>
+<ellipse cx="44" cy="100" rx="10" ry="4.5" fill="#fff1dc"/><ellipse cx="77" cy="100" rx="10" ry="4.5" fill="#fff1dc"/>
+</svg></div><div class=msg id=pommsg>柴犬蹲著聽你彈</div></div>
+<script>
+/* 寵物亂數：每次打開隨機一隻陪彈，共 6 隻向量寵物；「換寵物」再抽且不連續重複。
+   放在主程式之前用 ES5 寫：首屏立刻有寵物，主程式就算載入失敗寵物也照樣亂數。 */
+(function(){
+ var shibaSVG=document.querySelector('#pom .face').innerHTML;
+ var PETS=[
+ {name:'柴犬',svg:shibaSVG},
+ {name:'博美',svg:'<svg class="pomart" viewBox="0 0 120 104" role="img" aria-label="博美">'
+  +'<circle cx="24" cy="74" r="14" fill="#ffe3ae"/><circle cx="17" cy="58" r="12" fill="#ffe9c0"/><circle cx="29" cy="86" r="12" fill="#ffedb8"/>'
+  +'<path d="M38 32 44 12l13 15z" fill="#f2cf9a"/><path d="M82 32 76 12 63 27z" fill="#f2cf9a"/>'
+  +'<path d="M42 27l3-9 7 8z" fill="#ffc9d6"/><path d="M78 27l-3-9-7 8z" fill="#ffc9d6"/>'
+  +'<ellipse cx="60" cy="58" rx="35" ry="33" fill="#fff0cf"/>'
+  +'<circle cx="33" cy="45" r="15" fill="#fff0cf"/><circle cx="44" cy="32" r="16" fill="#fff0cf"/><circle cx="60" cy="28" r="17" fill="#fff0cf"/>'
+  +'<circle cx="76" cy="32" r="16" fill="#fff0cf"/><circle cx="87" cy="45" r="15" fill="#fff0cf"/><circle cx="89" cy="63" r="14" fill="#fff0cf"/>'
+  +'<circle cx="31" cy="63" r="14" fill="#fff0cf"/><circle cx="42" cy="81" r="15" fill="#fff0cf"/><circle cx="78" cy="81" r="15" fill="#fff0cf"/>'
+  +'<ellipse cx="60" cy="60" rx="22" ry="19" fill="#fffaf0"/>'
+  +'<circle cx="51" cy="56" r="3.4" fill="#33241a"/><circle cx="69" cy="56" r="3.4" fill="#33241a"/>'
+  +'<circle cx="52.2" cy="54.8" r="1.2" fill="#fff"/><circle cx="70.2" cy="54.8" r="1.2" fill="#fff"/>'
+  +'<ellipse cx="42" cy="66" rx="5.5" ry="3.2" fill="#ffc9d6"/><ellipse cx="78" cy="66" rx="5.5" ry="3.2" fill="#ffc9d6"/>'
+  +'<ellipse cx="60" cy="63" rx="4.2" ry="3.1" fill="#5b3a2a"/>'
+  +'<path d="M60 66v3M52 68q4 4 8 1 4 3 8-1" fill="none" stroke="#8a5a3b" stroke-width="2.2" stroke-linecap="round"/>'
+  +'<path d="M55 72q5 5 10 0-1 6-5 6t-5-6z" fill="#ff8fa3"/>'
+  +'<path d="M84 78 96 71v14zM84 78 72 71v14z" fill="#7fe7dc"/><circle cx="84" cy="78" r="4" fill="#38d6f5"/>'
+  +'<ellipse cx="46" cy="95" rx="9" ry="4.5" fill="#ffe9c4"/><ellipse cx="74" cy="95" rx="9" ry="4.5" fill="#ffe9c4"/></svg>'},
+ {name:'貓咪',svg:'<svg class="pomart" viewBox="0 0 120 104" role="img" aria-label="貓咪">'
+  +'<path d="M88 92c16-2 22-20 14-34" fill="none" stroke="#8b98a8" stroke-width="11" stroke-linecap="round"/>'
+  +'<path d="M97 74l7 3M101 62l7 1" stroke="#6e7d8f" stroke-width="3.4" stroke-linecap="round"/>'
+  +'<path d="M33 38 39 9l18 19z" fill="#8b98a8"/><path d="M87 38 81 9 63 28z" fill="#8b98a8"/>'
+  +'<path d="M39 31l3-14 9 11z" fill="#ffc9d6"/><path d="M81 31l-3-14-9 11z" fill="#ffc9d6"/>'
+  +'<ellipse cx="60" cy="58" rx="34" ry="31" fill="#a7b4c4"/>'
+  +'<path d="M48 32v9M60 30v10M72 32v9" stroke="#6e7d8f" stroke-width="4" stroke-linecap="round"/>'
+  +'<ellipse cx="60" cy="71" rx="18" ry="12" fill="#eef3f8"/>'
+  +'<ellipse cx="47" cy="56" rx="4.6" ry="5.8" fill="#2e7d5b"/><ellipse cx="73" cy="56" rx="4.6" ry="5.8" fill="#2e7d5b"/>'
+  +'<ellipse cx="47" cy="56" rx="1.5" ry="4.4" fill="#1d2b26"/><ellipse cx="73" cy="56" rx="1.5" ry="4.4" fill="#1d2b26"/>'
+  +'<circle cx="48.6" cy="53.6" r="1.3" fill="#fff"/><circle cx="74.6" cy="53.6" r="1.3" fill="#fff"/>'
+  +'<path d="M55 66h10l-5 6z" fill="#ff8fa3"/>'
+  +'<path d="M60 72v3M52 74q4 4 8 1 4 3 8-1" fill="none" stroke="#5d6b7a" stroke-width="2.2" stroke-linecap="round"/>'
+  +'<path d="M30 64 12 60M31 70 14 72M90 64l18-4M89 70l17 2" stroke="#dfe7ef" stroke-width="2" stroke-linecap="round"/>'
+  +'<ellipse cx="39" cy="67" rx="5.5" ry="3.2" fill="#ffb3c7"/><ellipse cx="81" cy="67" rx="5.5" ry="3.2" fill="#ffb3c7"/>'
+  +'<path d="M40 85q20 9 40 0l-3 8q-17 6-34 0z" fill="#4361ee"/><circle cx="60" cy="94" r="5" fill="#ffd166" stroke="#d99a2b" stroke-width="1.5"/>'
+  +'<ellipse cx="44" cy="99" rx="10" ry="4.5" fill="#eef3f8"/><ellipse cx="76" cy="99" rx="10" ry="4.5" fill="#eef3f8"/></svg>'},
+ {name:'兔子',svg:'<svg class="pomart" viewBox="0 0 120 104" role="img" aria-label="兔子">'
+  +'<ellipse cx="43" cy="27" rx="10.5" ry="25" fill="#eef1f5" transform="rotate(-11 43 27)"/>'
+  +'<ellipse cx="77" cy="27" rx="10.5" ry="25" fill="#eef1f5" transform="rotate(11 77 27)"/>'
+  +'<ellipse cx="44" cy="29" rx="5" ry="17" fill="#ffc9d6" transform="rotate(-11 44 29)"/>'
+  +'<ellipse cx="76" cy="29" rx="5" ry="17" fill="#ffc9d6" transform="rotate(11 76 29)"/>'
+  +'<ellipse cx="60" cy="66" rx="31" ry="28" fill="#ffffff"/>'
+  +'<ellipse cx="60" cy="80" rx="24" ry="14" fill="#eef1f5" opacity=".7"/>'
+  +'<circle cx="52" cy="42" r="6" fill="#ffffff"/><circle cx="61" cy="39" r="7" fill="#ffffff"/><circle cx="69" cy="42" r="6" fill="#ffffff"/>'
+  +'<circle cx="49" cy="62" r="3.6" fill="#33241a"/><circle cx="71" cy="62" r="3.6" fill="#33241a"/>'
+  +'<circle cx="50.3" cy="60.7" r="1.3" fill="#fff"/><circle cx="72.3" cy="60.7" r="1.3" fill="#fff"/>'
+  +'<ellipse cx="40" cy="71" rx="6.5" ry="3.8" fill="#ffb3c7"/><ellipse cx="80" cy="71" rx="6.5" ry="3.8" fill="#ffb3c7"/>'
+  +'<path d="M56 69h8l-4 5z" fill="#ff8fa3"/>'
+  +'<path d="M60 74v3M53 76q3.5 3.5 7 .5 3.5 3 7-.5" fill="none" stroke="#c98a9a" stroke-width="2.2" stroke-linecap="round"/>'
+  +'<rect x="55" y="78" width="10" height="9" rx="2" fill="#fff" stroke="#c9d2dc" stroke-width="1.6"/><path d="M60 78v9" stroke="#c9d2dc" stroke-width="1.6"/>'
+  +'<path d="M94 74l12 16-17 2z" fill="#f77f00"/><path d="M94 74q-2-9 4-13M94 74q5-8 12-7M94 74q-8-5-13-1" fill="none" stroke="#3d9970" stroke-width="3.4" stroke-linecap="round"/>'
+  +'<ellipse cx="44" cy="96" rx="11" ry="5" fill="#eef1f5"/><ellipse cx="76" cy="96" rx="11" ry="5" fill="#eef1f5"/></svg>'},
+ {name:'柯基',svg:'<svg class="pomart" viewBox="0 0 120 104" role="img" aria-label="柯基">'
+  +'<path d="M31 46 25 7q19-2 26 24z" fill="#c96a2e"/><path d="M89 46 95 7q-19-2-26 24z" fill="#c96a2e"/>'
+  +'<path d="M34 38 31 15q11 0 15 16z" fill="#f7c8a0"/><path d="M86 38l3-23q-11 0-15 16z" fill="#f7c8a0"/>'
+  +'<ellipse cx="60" cy="61" rx="35" ry="31" fill="#e08a3e"/>'
+  +'<path d="M51 33q9-4 18 0l-2 34q-7 6-14 0z" fill="#fff6ea"/>'
+  +'<ellipse cx="60" cy="73" rx="21" ry="13" fill="#fff6ea"/>'
+  +'<circle cx="45" cy="57" r="3.8" fill="#2b160c"/><circle cx="75" cy="57" r="3.8" fill="#2b160c"/>'
+  +'<circle cx="46.4" cy="55.6" r="1.3" fill="#fff"/><circle cx="76.4" cy="55.6" r="1.3" fill="#fff"/>'
+  +'<ellipse cx="38" cy="68" rx="5.5" ry="3.2" fill="#ffb3c7"/><ellipse cx="82" cy="68" rx="5.5" ry="3.2" fill="#ffb3c7"/>'
+  +'<ellipse cx="60" cy="69" rx="5.8" ry="4.2" fill="#24120c"/>'
+  +'<path d="M60 73v3M51 75q4.5 4.5 9 1 4.5 3.5 9-1" fill="none" stroke="#7a3d16" stroke-width="2.4" stroke-linecap="round"/>'
+  +'<path d="M55 79q5 5 10 0-1 6-5 6t-5-6z" fill="#ff8fa3"/>'
+  +'<path d="M39 87q21 9 42 0l-3 8q-18 6-36 0z" fill="#2a9d8f"/><circle cx="60" cy="96" r="4.6" fill="#ffd166" stroke="#d99a2b" stroke-width="1.4"/>'
+  +'<ellipse cx="43" cy="100" rx="10" ry="4.2" fill="#fff6ea"/><ellipse cx="77" cy="100" rx="10" ry="4.2" fill="#fff6ea"/></svg>'},
+ {name:'熊貓',svg:'<svg class="pomart" viewBox="0 0 120 104" role="img" aria-label="熊貓">'
+  +'<path d="M99 96V38" stroke="#3d9970" stroke-width="5" stroke-linecap="round"/>'
+  +'<path d="M94 58h10M94 76h10" stroke="#2e7d5b" stroke-width="3"/>'
+  +'<ellipse cx="90" cy="34" rx="11" ry="4.6" fill="#57b98a" transform="rotate(-32 90 34)"/>'
+  +'<ellipse cx="108" cy="44" rx="11" ry="4.6" fill="#3d9970" transform="rotate(28 108 44)"/>'
+  +'<ellipse cx="89" cy="50" rx="10" ry="4.2" fill="#3d9970" transform="rotate(24 89 50)"/>'
+  +'<circle cx="33" cy="33" r="13.5" fill="#263238"/><circle cx="87" cy="33" r="13.5" fill="#263238"/>'
+  +'<circle cx="33" cy="33" r="6.5" fill="#45565f"/><circle cx="87" cy="33" r="6.5" fill="#45565f"/>'
+  +'<ellipse cx="60" cy="61" rx="35" ry="32" fill="#fdfdfd"/>'
+  +'<ellipse cx="60" cy="82" rx="26" ry="12" fill="#e8edf0" opacity=".65"/>'
+  +'<ellipse cx="46" cy="57" rx="8.2" ry="11.5" fill="#263238" transform="rotate(-18 46 57)"/>'
+  +'<ellipse cx="74" cy="57" rx="8.2" ry="11.5" fill="#263238" transform="rotate(18 74 57)"/>'
+  +'<circle cx="47" cy="55" r="3.5" fill="#fff"/><circle cx="73" cy="55" r="3.5" fill="#fff"/>'
+  +'<circle cx="47" cy="55.4" r="1.9" fill="#1d2b26"/><circle cx="73" cy="55.4" r="1.9" fill="#1d2b26"/>'
+  +'<ellipse cx="38" cy="70" rx="5.5" ry="3.2" fill="#ffb3c7"/><ellipse cx="82" cy="70" rx="5.5" ry="3.2" fill="#ffb3c7"/>'
+  +'<ellipse cx="60" cy="69" rx="5.2" ry="3.8" fill="#263238"/>'
+  +'<path d="M60 73v3M52 75q4 4.5 8 1 4 3.5 8-1" fill="none" stroke="#45565f" stroke-width="2.4" stroke-linecap="round"/>'
+  +'<ellipse cx="41" cy="95" rx="11" ry="5.5" fill="#263238"/><ellipse cx="79" cy="95" rx="11" ry="5.5" fill="#263238"/></svg>'}
+ ];
+ window.__psPetIdx=Math.floor(Math.random()*PETS.length);
+ function renderPet(){
+  var pet=PETS[window.__psPetIdx];window.curPetName=pet.name;
+  document.querySelector('#pom .face').innerHTML=pet.svg;
+  var v=document.getElementById('vpom');if(v)v.innerHTML=pet.svg;
+  var vn=document.getElementById('vpetname');if(vn)vn.textContent=pet.name;
+  var msg=document.getElementById('pommsg');if(msg)msg.textContent=pet.name+'蹲著聽你彈';
+  var pom=document.getElementById('pom');
+  pom.classList.remove('petpop');void pom.offsetWidth;pom.classList.add('petpop');
+  if(v){v.classList.remove('petpop');void v.offsetWidth;v.classList.add('petpop')}
+  setTimeout(function(){pom.classList.remove('petpop');if(v)v.classList.remove('petpop')},700);
+ }
+ window.__psRerollPet=function(){
+  var n;do{n=Math.floor(Math.random()*PETS.length)}while(n===window.__psPetIdx);
+  window.__psPetIdx=n;renderPet();return PETS[n].name;
+ };
+ renderPet();
+ var petBtn=document.getElementById('petbtn');
+ if(petBtn)petBtn.onclick=function(){window.__psRerollPet();
+  var m=document.getElementById('pommsg');if(m)m.textContent=window.curPetName+'來陪你彈了！'};
+
+ /* 載入後備：主程式失敗／逾時也不停在載入中——畫範例譜面、琴鍵與 DEMO 都能用，
+    狀態文字講清楚。主程式成功時 js-ok 會讓這裡完全不執行。 */
+ function tone(note){try{var AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;
+   var ac=window.__psFallbackAC||(window.__psFallbackAC=new AC());if(ac.resume)ac.resume();
+   var o=ac.createOscillator(),g=ac.createGain();o.type='triangle';
+   o.frequency.value=440*Math.pow(2,(note-69)/12);g.gain.value=.25;
+   o.connect(g);g.connect(ac.destination);o.start();o.stop(ac.currentTime+.55)}catch(e){}}
+ function flashKey(note){var els=document.querySelectorAll('#keys [data-n="'+note+'"]');
+  for(var i=0;i<els.length;i++){(function(el){var cls=note>=60?' on-right':' on-left';
+   if(el.className.indexOf(cls)<0)el.className+=cls;
+   setTimeout(function(){el.className=el.className.replace(/ on-(right|left)/g,'')},240)})(els[i])}}
+ function drawSample(){
+  var c=document.getElementById('staff');if(!c||!c.getContext)return;
+  var r=c.getBoundingClientRect(),W=Math.max(260,r.width),H=Math.max(150,r.height);
+  var dpr=Math.min(window.devicePixelRatio||1,2);c.width=W*dpr;c.height=H*dpr;
+  var x=c.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);
+  x.fillStyle='#fff';x.fillRect(0,0,W,H);
+  var s=Math.max(7,Math.min(13,(H-72)/13)),tt=38,bt=tt+8.5*s,left=12,right=W-12;
+  x.fillStyle='#17324a';x.font='bold 15px sans-serif';x.textAlign='left';
+  x.fillText('範例譜面',left,22);
+  x.fillStyle='#666';x.font='12px sans-serif';x.textAlign='right';
+  x.fillText('只有高音譜號・低音以加線表示',right,22);x.textAlign='left';
+  x.strokeStyle='#333';x.lineWidth=1;
+  var i;for(i=0;i<5;i++){x.beginPath();x.moveTo(left,tt+i*s);x.lineTo(right,tt+i*s);x.stroke()}
+  x.fillStyle='#e85d04';x.font='bold '+Math.max(11,s)+'px sans-serif';x.fillText('高音譜號',left+4,tt-8);
+  var dia=function(n){return [0,0,1,1,2,3,3,4,4,5,5,6][n%12]+Math.floor(n/12)*7};
+  var mel=[60,60,67,67,69,69,67,65,65,64,64,62,62,60];
+  var bass=[48,55,53,55,48,55,53,55,48,55,53,55,48,43];
+  var dx=(right-left-70)/13;
+  for(i=0;i<14;i++){var px=left+52+i*dx;
+   var py=tt+4*s-(dia(mel[i])-dia(64))*s/2;
+   x.fillStyle=i===0?'#d33':'#9a3d00';x.beginPath();
+   x.ellipse(px,py,s*.72,s*.5,-.4,0,7);x.fill();
+   x.fillRect(px+s*.62,py-s*3.2,Math.max(1.5,s/7),s*3.2);
+   var by=tt+4*s-(dia(bass[i])-dia(64))*s/2; x.strokeStyle='#333'; for(var ly=tt+5*s;ly<=by+s*.4;ly+=s){x.beginPath();x.moveTo(px-s*.9,ly);x.lineTo(px+s*.9,ly);x.stroke()}
+   x.fillStyle='#243a8f';x.beginPath();
+   x.ellipse(px,by,s*.72,s*.5,-.4,0,7);x.fill();
+   x.fillRect(px+s*.62,by-s*3.2,Math.max(1.5,s/7),s*3.2);}
+ }
+ window.__psFallback=function(){
+  if(document.documentElement.className.indexOf('js-ok')>=0)return;
+  if(window.__psFellBack){drawSample();return}
+  window.__psFellBack=true;
+  drawSample();
+  var stat=document.getElementById('stat');
+  if(stat)stat.textContent='範例模式：點琴鍵就能彈，▶ DEMO 可聽示範。完整功能沒載入，請關掉再重新開啟 PianoShiba。';
+  var keys=document.getElementById('keys');
+  if(keys)for(var i=0;i<keys.children.length;i++){(function(el){
+   var note=parseInt(el.getAttribute('data-n'),10);
+   el.onpointerdown=function(e){if(e&&e.preventDefault)e.preventDefault();flashKey(note);tone(note)};
+  })(keys.children[i])}
+  var demo=document.getElementById('demo'),timer=null,di=0;
+  var mel=[60,60,67,67,69,69,67,65,65,64,64,62,62,60];
+  if(demo)demo.onclick=function(){
+   if(timer){clearInterval(timer);timer=null;demo.textContent='▶ DEMO';demo.classList.remove('playing');return}
+   di=0;demo.textContent='■ 停止';demo.classList.add('playing');
+   var step=function(){if(di>=mel.length){clearInterval(timer);timer=null;
+     demo.textContent='▶ DEMO';demo.classList.remove('playing');return}
+    flashKey(mel[di]);tone(mel[di]);di++};
+   step();timer=setInterval(step,460)};
+  var sample=document.getElementById('sample');
+  if(sample)sample.onclick=function(){drawSample();
+   if(stat)stat.textContent='範例模式：點琴鍵就能彈，▶ DEMO 可聽示範。完整功能沒載入，請關掉再重新開啟 PianoShiba。'};
+  var modes=document.querySelectorAll('.modebtn');
+  for(var j=0;j<modes.length;j++)modes[j].onclick=function(){
+   if(stat)stat.textContent='範例模式只有學習畫面可彈；請關掉再重新開啟 PianoShiba 用完整模式。'};
+  if(petBtn)petBtn.onclick=function(){window.__psRerollPet();
+   var m=document.getElementById('pommsg');if(m)m.textContent=window.curPetName+'來陪你彈了！'};
+ };
+ window.__psBoot=setTimeout(function(){
+  if(document.documentElement.className.indexOf('js-ok')<0)window.__psFallback()},1500);
+ window.addEventListener('error',function(){
+  if(document.documentElement.className.indexOf('js-ok')<0)
+   setTimeout(function(){window.__psFallback()},60)});
+})();
+</script>
+<script>
+let mode='learn',notation='staff',pbNotes=[],pbVoiceLabels=['聲道一','聲道二'],pbPlaying=false,pbPos=0,pbAnchorPos=0,pbAnchorTime=0,pbSpeed=1,pbTimer=null,pbRaf=null,pbSched=0,pbVoices=new Map(),pbTimers=new Map(),pbDuration=0,pbSeeking=false;let notes=[],idx=0,ok=0,ng=0,streak=0,best=0,bonus=0,wrongStreak=0,pomAway=false,start=0,midiOut=null,parsed=null,showHint=false,wrongHere=0,midiAccess=null,demoTimer=null,demoIdx=-1,demoMuted=false,demoVoices=new Set(),ppq=480;const milestones={10:500,20:1000,30:2000};
+const $=id=>document.getElementById(id);
+let _toastT=null;function notice(msg){let t=$('toast');if(!t)return;t.textContent=msg;t.classList.add('show');clearTimeout(_toastT);_toastT=setTimeout(()=>t.classList.remove('show'),6500)}
+const names=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const nm=n=>names[n%12]+(Math.floor(n/12)-1);
+// 譜面顯示：staff 五線譜／name 音名／jianpu 數字簡譜。簡譜固定 1=C（中央 C=1，無點；
+// 高八度數字上加點、低八度下加點，# 是升記號，如 #4=F#4）。未做調號移調，誠實標示 1=C。
+const jianpuDeg=['1','#1','2','#2','3','4','#4','5','#5','6','#6','7'];
+const jianpuDots=n=>Math.floor(n/12)-5; // 60-71:0, 72-83:+1, 48-59:-1
+const labelOf=n=>notation==='jianpu'?jianpuDeg[n%12]:nm(n);
+const curLabel=n=>notation==='jianpu'?jianpuDeg[n%12]+'（'+nm(n)+'）':nm(n);
+function drawNoteLabel(x,px,py,n,fs,col){x.fillStyle=col;x.font=`bold ${fs}px sans-serif`;x.textAlign='center';x.textBaseline='middle';
+ x.fillText(labelOf(n),px,py);
+ if(notation==='jianpu'){let d=jianpuDots(n),cnt=Math.abs(d);
+  for(let i=0;i<cnt;i++){x.beginPath();x.arc(px+(i-(cnt-1)/2)*fs*.38,py+(d>0?-fs*.78:fs*.78),Math.max(1.6,fs*.1),0,7);x.fill()}}
+ x.textAlign='left';x.textBaseline='alphabetic'}
+function keyLabelHTML(n){if(notation==='staff')return'';
+ if(notation==='name')return nm(n);
+ let d=jianpuDots(n);return jianpuDeg[n%12]+(d>0?`<sup>${'•'.repeat(d)}</sup>`:d<0?`<sub>${'•'.repeat(-d)}</sub>`:'')}
+// 音名／簡譜序列譜：依序大字排列（左到右、上到下），目前音紅框，已彈灰、未彈依中央C分右手橘／左手藍
+function drawSeq(x,W,H,cur,col){
+ x.fillStyle='#111';x.font='bold 15px sans-serif';x.textAlign='left';x.textBaseline='alphabetic';
+ x.fillText(notation==='jianpu'?'數字簡譜　1=C　#=升記號　上點高八度・下點低八度':'音名譜　目前音紅框',12,22);
+ if(!notes.length){x.fillStyle='#666';x.font='16px sans-serif';x.fillText('載入 MIDI 或按內建範例',12,52);return}
+ let cellW=notation==='jianpu'?54:68,perRow=Math.max(4,Math.floor((W-24)/cellW));
+ let rows=Math.max(2,Math.min(4,Math.floor((H-44)/64)));
+ let cellH=(H-40)/rows,fs=Math.max(18,Math.min(40,cellH*.52,cellW*.62));
+ let from=Math.max(0,Math.min(cur-2,Math.max(0,notes.length-perRow*rows)));
+ for(let i=0;i<perRow*rows&&from+i<notes.length;i++){let pIdx=from+i,n=notes[pIdx].note;
+  let cx=12+(i%perRow)*cellW+cellW/2,cy=40+Math.floor(i/perRow)*cellH+cellH/2;
+  if(pIdx===cur){x.fillStyle='#ffe3e3';x.strokeStyle='#d33';x.lineWidth=2.5;
+   x.beginPath();if(x.roundRect)x.roundRect(cx-cellW/2+3,cy-cellH/2+4,cellW-6,cellH-8,10);else x.rect(cx-cellW/2+3,cy-cellH/2+4,cellW-6,cellH-8);x.fill();x.stroke()}
+  drawNoteLabel(x,cx,cy,n,fs,pIdx===cur?'#d33':pIdx<cur?'#aaa':(n>=60?'#9a3d00':'#243a8f'))}
+ if(cur>=notes.length&&notes.length){x.fillStyle='#178a4c';x.font='bold 20px sans-serif';x.fillText('完成！',W-90,22)}}
+function score(){let acc=ok+ng?ok/(ok+ng):1;return Math.round(ok*100*acc+best*10)+bonus}
+function hintOn(){return showHint||wrongHere>=2}
+let hintSig='';
+// 暗示 vs 彈奏分工（不要混）：暗示＝呼吸虛線框＋▼、鍵面不填色，指出「接下來要按／要響」的鍵；
+// 彈奏／發聲＝中央C（含）以上右手整鍵實心橘、中央C以下左手整鍵實心藍、無動畫（flash／pbSetKey）。同鍵重疊時實心透出、框仍可見。
+// 學習／競賽暗示框目前目標鍵；播放模式暗示框下一個要響的音（正在響的已是實心，不重複框）。
+// 勾選／取消即時生效，切到播放、播放中途勾選都不必先關閉暗示或重播音樂。
+function updateKeyHint(){let want=[]; // [scope,note,cls]
+ if($('keyhint')&&$('keyhint').checked){
+  if(mode==='play'){let t=(typeof pbCur==='function')?pbCur():0;
+   let nxt=pbPlaying?pbNotes.find(n=>n.start>t+1e-6):pbNotes.find(n=>n.end>t+1e-6); // 播放中框下一個；暫停框目前／下一個（實心已熄）
+   let list=nxt?pbNotes.filter(n=>Math.abs(n.start-nxt.start)<1e-6):[];
+   list.forEach(n=>want.push(['#keys',n.note,n.note>=60?'hint-right':'hint-left']))}
+  else{let cur=(typeof vsOn!=='undefined'&&vsOn&&typeof P!=='undefined'&&P)?P.idx:idx;
+   let scope=(typeof vsOn!=='undefined'&&vsOn)?'#keysL':'#keys';
+   if(cur<notes.length){let n=notes[cur].note;want.push([scope,n,n>=60?'hint-right':'hint-left'])}}}
+ let sig=want.map(w=>w.join(':')).join('|');
+ if(sig===hintSig)return;hintSig=sig;
+ document.querySelectorAll('.hint-right,.hint-left').forEach(e=>e.classList.remove('hint-right','hint-left'));
+ want.forEach(w=>document.querySelectorAll(w[0]+' [data-n="'+w[1]+'"]').forEach(e=>e.classList.add(w[2])))}
+function stat(){if(mode==='play'){$('stat').textContent=pbNotes.length?`播放模式　${fmtT(pbCur())} / ${fmtT(pbDuration)}　${pbVoiceLabels.join('＋')}　${pbNotes.length} 音　速度 ${pbSpeed.toFixed(2)}×`:'載入 MIDI 或按範例';return}$('stat').textContent=notes.length?`第 ${Math.min(idx+1,notes.length)}/${notes.length} 音${idx<notes.length&&(hintOn()||notation!=='staff')?'　目前：'+curLabel(notes[idx].note):''}　對 ${ok}　錯 ${ng}　連對 ${streak}（最佳 ${best}）　獎勵 +${bonus}　分數 ${score()}`:'載入 MIDI 或按內建範例'}
+function diaOf(n){return [0,0,1,1,2,3,3,4,4,5,5,6][n%12]+Math.floor(n/12)*7}
+// 譜號向量繪製（不用字型字元 譜號字元：各系統字型大小、基線、尾巴長度不一致，
+// 螺旋/圓頭常對不準譜線）。標準位置：
+//  高音譜號（G 譜號）：螺旋中心圈住 G 線＝五線由下往上第二線（top+3s），
+//    上端伸出五線之上、下端尾巴垂到五線之下。
+// 展示版定版：螢幕上只有高音譜號。中央 C 以下的低音不換譜號，
+//    一律畫在高音譜表下方加線上，音高位置不變。
+// 注意：MIDI 檔本身不記錄譜號，只記音高（note number）。
+function drawTrebleClef(x,L,T,s,col){x.save();x.strokeStyle=col;x.lineCap='round';x.lineJoin='round';
+ const P=(a,b)=>[L+a*s,T+b*s],path=pts=>{x.beginPath();pts.forEach((q,i)=>{let[a,b]=P(q[0],q[1]);
+  if(i===0)x.moveTo(a,b);else if(q.length===2)x.lineTo(a,b);
+  else{let[c,d]=P(q[2],q[3]),[e,f]=P(q[4],q[5]);x.bezierCurveTo(a,b,c,d,e,f)}});x.stroke()};
+ x.lineWidth=Math.max(1.6,.21*s);
+ // 主筆：上端小鉤 → 直筆穿過螺旋 → 下端尾巴向左收捲
+ path([[1.78,-1.02],[1.30,-0.62,1.98,0.10,1.82,1.05],[1.68,1.90,1.58,2.80,1.60,3.65],
+       [1.62,4.40,1.56,4.98,1.24,5.30],[0.92,5.62,0.42,5.42,0.52,5.00],[0.60,4.66,1.04,4.60,1.20,4.90]]);
+ // 上圈＋螺旋：繞 G 線（y=3，五線由下往上第二線）收進中心；
+ // 螺旋外圈上下緣約 y=2.35／3.68，中心正對 G 線 y=3（驗證：(2.35+3.68)/2≈3.0）
+ path([[1.78,-1.02],[2.42,-0.72,2.50,0.28,1.98,0.98],[1.42,1.62,0.66,1.86,0.58,2.55],
+       [0.52,3.22,1.14,3.70,1.96,3.68],[2.72,3.66,3.04,3.08,2.66,2.55],
+       [2.34,2.14,1.62,2.20,1.34,2.58],[1.12,2.92,1.34,3.30,1.72,3.12]]);
+ x.restore()}
+function draw(){if(mode==='play')return drawPlay();let c=$('staff'),r=c.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);
+ let W=Math.max(260,r.width),H=Math.max(110,r.height);c.width=W*dpr;c.height=H*dpr;
+ let x=c.getContext&&c.getContext('2d');if(!x)return;x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
+ if(notation!=='staff'){drawSeq(x,W,H,idx);stat();updateKeyHint();return}
+ // staff spacing: grand staff (treble+bass) fits height, clef sized to staff
+ let s=Math.max(6.5,Math.min(18,(H-64)/11.5)); // 只有高音譜表，下方保留低音加線空間
+ let trebleTop=Math.max(34,(H-9*s)/2);
+ let left=10,right=W-10,clefW=s*4.1;
+ x.strokeStyle='#333';x.lineWidth=Math.max(1,s/9);
+ for(let i=0;i<5;i++){x.beginPath();x.moveTo(left,trebleTop+i*s);x.lineTo(right,trebleTop+i*s);x.stroke()}
+ x.beginPath();x.moveTo(left,trebleTop);x.lineTo(left,trebleTop+4*s);x.stroke();
+ drawTrebleClef(x,left,trebleTop,s,'#e85d04');x.fillStyle='#111';
+ x.font='12px sans-serif';x.fillStyle='#666';x.textAlign='right';
+ x.fillText('只有高音譜號；低音以加線表示',right,16);x.textAlign='left';x.fillStyle='#111';
+ x.font=`bold ${Math.max(11,s)}px sans-serif`;x.fillText('高音譜號',left+clefW,trebleTop-8);
+ let dx=Math.max(W<500?28:34,s*2.7),startX=left+clefW+dx*.7;
+ let count=Math.max(4,Math.floor((right-startX)/dx));
+ let from=Math.max(0,Math.min(idx-2,Math.max(0,notes.length-count)));
+ let list=notes.slice(from,from+count);
+ const trebleBase=diaOf(64); // E4 = 高音譜表最下線；所有音都以此定位
+ list.forEach((n,i)=>{let p=from+i,px=startX+i*dx,dia=diaOf(n.note);
+  let rightHand=n.note>=60; // 中央C（含）以上右手橘、以下左手藍；只決定顏色，不決定譜號
+  let py=trebleTop+4*s-(dia-trebleBase)*s/2;
+  // ledger lines
+  x.strokeStyle='#333';
+  let top=trebleTop;
+  for(let ly=top-s;ly>=py-s*.4;ly-=s){x.beginPath();x.moveTo(px-s*.9,ly);x.lineTo(px+s*.9,ly);x.stroke()}
+  for(let ly=top+5*s;ly<=py+s*.4;ly+=s){x.beginPath();x.moveTo(px-s*.9,ly);x.lineTo(px+s*.9,ly);x.stroke()}
+  x.fillStyle=p===idx?'#d33':p<idx?'#999':(rightHand?'#9a3d00':'#243a8f');
+  x.beginPath();x.ellipse(px,py,s*.72,s*.5,-.4,0,7);x.fill();
+  let stemUp=py>top+2*s;x.fillRect(stemUp?px+s*.62:px-s*.72,stemUp?py-s*3.2:py,Math.max(1.5,s/7),s*3.2);
+  if(names[n.note%12].includes('#')){x.font=`${s*1.5}px serif`;x.fillText('♯',px-s*1.7,py+s*.5)}
+  if(hintOn()){x.font=`${Math.max(10,s*.85)}px sans-serif`;x.fillText(nm(n.note),px-s*.7,H-8)}});
+ if(idx>=notes.length&&notes.length){x.fillStyle='#178a4c';x.font=`bold ${Math.max(18,s*2)}px sans-serif`;x.fillText('完成！分數 '+score(),W/2-90,24)}
+ stat();updateKeyHint()}
+addEventListener('resize',draw);
+// iPhone／iPad 音訊解鎖：iOS 要求 AudioContext 在觸控／點擊當下建立並 resume，
+// 且靜音開關會擋 WebAudio。對策：(1) 任何 pointerdown/touchend/click/keydown
+// 在 capture 階段先 ensureAudio()；(2) navigator.audioSession.type='playback'
+// （Safari 支援時）讓聲音走媒體播放、不受靜音開關影響；(3) iOS 再加一段
+// 無聲 <audio> loop 保持 playback session（舊版 Safari 後備）；
+// (4) resume 期間播 1 sample 無聲 buffer 完成解鎖；(5) 中斷（來電／切 App）
+// 後下一次觸控自動再 resume。DEMO／播放開始前會等 resume 完成才起播，
+// 不會先閃鍵、聲音晚到或一串音擠在一起爆出來。
+const isIOS=/iPhone|iPad|iPod/.test(navigator.userAgent||'')||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+function masterOut(AC){if(!AC._master){let g=AC.createGain();g.gain.value=.9;
+ if(AC.createDynamicsCompressor){let c=AC.createDynamicsCompressor();g.connect(c);c.connect(AC.destination)}
+ else g.connect(AC.destination);AC._master=g}return AC._master}
+function setAudioTip(){let t=$('audiotip');if(!t)return;
+ t.style.display=(window._ac&&window._ac.state==='running')?'none':''}
+function startSilentKeepAlive(){if(!isIOS||window._silentAudio)return;
+ try{let rate=8000,n=rate/2,buf=new ArrayBuffer(44+n*2),v=new DataView(buf);
+  const wstr=(o,t)=>{for(let i=0;i<t.length;i++)v.setUint8(o+i,t.charCodeAt(i))};
+  wstr(0,'RIFF');v.setUint32(4,36+n*2,true);wstr(8,'WAVEfmt ');v.setUint32(16,16,true);
+  v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,rate,true);v.setUint32(28,rate*2,true);
+  v.setUint16(32,2,true);v.setUint16(34,16,true);wstr(36,'data');v.setUint32(40,n*2,true);
+  let a=new Audio(URL.createObjectURL(new Blob([buf],{type:'audio/wav'})));
+  a.loop=true;a.volume=.01;a.setAttribute('playsinline','');window._silentAudio=a;
+  let pr=a.play();if(pr&&pr.catch)pr.catch(()=>{window._silentAudio=null})}catch(e){}}
+function ensureAudio(){try{if(navigator.audioSession)navigator.audioSession.type='playback'}catch(e){}
+ let AC=window._ac||(window._ac=new (window.AudioContext||window.webkitAudioContext)());
+ if(!AC._tipHook){AC._tipHook=true;AC.onstatechange=setAudioTip}
+ if(AC.state!=='running'){try{let b=AC.createBuffer(1,1,22050),src=AC.createBufferSource();
+   src.buffer=b;src.connect(masterOut(AC));src.start(0)}catch(e){}
+  let pr=AC.resume();if(pr&&pr.then)pr.then(setAudioTip).catch(()=>{})}
+ startSilentKeepAlive();setAudioTip();return AC}
+function resumeAudio(){let AC=ensureAudio();if(AC.state==='running')return Promise.resolve(AC);
+ return Promise.race([AC.resume().then(()=>AC).catch(()=>AC),
+  new Promise(r=>setTimeout(()=>r(AC),800))]).then(a=>{setAudioTip();return a})}
+['pointerdown','touchend','click','keydown'].forEach(ev=>
+ addEventListener(ev,()=>ensureAudio(),{capture:true,passive:true}));
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&window._ac&&window._ac.state!=='running')ensureAudio()});
+const keySoundOn=()=>{let e=$('keysound');return !e||e.checked};
+// sound(n,'demo')＝DEMO 示範音，獨立追蹤可即時靜音；sound(n)＝學生音，永遠不被 DEMO 靜音影響。
+function sound(n,src){let isDemo=src==='demo';if(isDemo&&demoMuted)return;
+ let v=isDemo?{note:n}:null;if(v)demoVoices.add(v);
+ if(midiOut){midiOut.send([0x90,n,100]);
+  let off=()=>{if(midiOut)midiOut.send([0x80,n,0]);if(v&&!v.osc)demoVoices.delete(v)};
+  if(v)v.midiOff=off;let tm=setTimeout(off,450);if(v)v.timer=tm;
+  if(!midiOutSilent)return} // 真音源：只送 MIDI；控制器無發聲器：照送，聲音由下面瀏覽器合成出
+ let AC=ensureAudio();
+ let o=AC.createOscillator(),g=AC.createGain();o.type='triangle';o.frequency.value=440*Math.pow(2,(n-69)/12);
+ g.gain.setValueAtTime(.32,AC.currentTime);g.gain.exponentialRampToValueAtTime(.001,AC.currentTime+.6);
+ o.connect(g).connect(masterOut(AC));o.start();o.stop(AC.currentTime+.65);
+ if(v){v.osc=o;v.gain=g;o.onended=()=>demoVoices.delete(v)}}
+// 學生接手：DEMO 正在播放時學生一按琴鍵（螢幕／電腦鍵盤／USB MIDI 都走 press/vpress），
+// 立刻關掉 DEMO 聲音——正在響的 DEMO 音即時靜音、之後的 DEMO 音不再出聲，
+// 只留學生彈出的聲音；DEMO 畫面閃鍵引導繼續，不計分行為不變。
+// 必須在學生 sound() 之前呼叫：同音高時 DEMO 的 MIDI note-off 先送，
+// 不會把學生隨後送出的 note-on 關掉。
+function muteDemoForStudent(){if(!demoTimer||demoMuted)return;demoMuted=true;
+ demoVoices.forEach(v=>{if(v.timer)clearTimeout(v.timer);
+  if(v.midiOff){try{v.midiOff()}catch(e){}}
+  if(v.gain&&v.osc){let AC=window._ac,t=AC?AC.currentTime:0;
+   try{v.gain.gain.cancelScheduledValues(t);v.gain.gain.setValueAtTime(0,t);v.osc.stop(t)}catch(e){}}});
+ demoVoices.clear();
+ let b=$('demo');b.textContent='■ DEMO靜音';b.classList.add('playing')}
+const petName=()=>window.curPetName||'柴犬';
+$('petbtn').onclick=()=>{window.__psRerollPet();pomAway=false;wrongStreak=0;pomState();$('pommsg').textContent=petName()+'來陪你彈了！';if(typeof vsOn!=='undefined'&&vsOn)$('vmsg').textContent='換成'+petName()+'陪你比賽！連對 8 次衝去隔壁打架'};
+function pomState(){let c=$('pom');c.classList.toggle('away',pomAway);c.classList.toggle('happy',!pomAway&&streak>=5);if(pomAway)$('pommsg').textContent=petName()+'跑走了…連對 3 次叫牠回來';else if(streak>=10)$('pommsg').textContent=streak+' 連對！'+petName()+'超開心';else if(streak>=5)$('pommsg').textContent=petName()+'開心搖尾巴';else if(wrongHere>=2&&idx<notes.length)$('pommsg').textContent=petName()+'提示：這音是 '+curLabel(notes[idx].note);else if(wrongStreak>0)$('pommsg').textContent=petName()+'歪頭看你（連錯 '+wrongStreak+'/3）';else $('pommsg').textContent=petName()+'蹲著聽你彈'}
+function pomReward(){let b=milestones[streak];if(!b)return;bonus+=b;let c=$('pom');$('pommsg').textContent=`${streak} 連對！${petName()}獎勵 +${b}`;c.classList.remove('show');void c.offsetWidth;c.classList.add('show')}
+function press(n){ensureAudio();muteDemoForStudent();flash(n);if(mode==='play'){if(keySoundOn())sound(n);return}if(idx>=notes.length)return;if(n===notes[idx].note){ok++;streak++;wrongStreak=0;wrongHere=0;best=Math.max(best,streak);if(keySoundOn())sound(n);idx++;if(pomAway&&streak>=3){pomAway=false;$('pommsg').textContent=petName()+'回來了！'}pomReward()}else{ng++;streak=0;wrongStreak++;wrongHere++;if(keySoundOn())sound(n);if(wrongStreak>=3)pomAway=true;if(wrongHere===2)$('pommsg').textContent=petName()+'提示：這音是 '+curLabel(notes[idx].note)}pomState();draw()}
+function flash(n){let scope=(typeof vsOn!=='undefined'&&vsOn)?'#keysL':'#keys';let cls=n>=60?'on-right':'on-left';document.querySelectorAll(scope+' [data-n="'+n+'"]').forEach(e=>{e.classList.add(cls);setTimeout(()=>e.classList.remove(cls),220)})}
+function keyRange(){let src=(mode==='play'&&pbNotes.length)?pbNotes:notes;
+ if(src.length&&innerWidth<=640){let mn=Math.min(...src.map(e=>e.note)),mx=Math.max(...src.map(e=>e.note));
+  let lo=Math.floor(mn/12)*12,hi=Math.ceil((mx+1)/12)*12;
+  while(hi-lo<24){if(lo>0)lo-=12;if(hi-lo<24)hi+=12}
+  return[lo,hi]}
+ let lo=48,hi=84;if(src.length){lo=Math.min(lo,Math.floor(Math.min(...src.map(e=>e.note))/12)*12);hi=Math.max(hi,Math.ceil(Math.max(...src.map(e=>e.note))/12)*12)}return[lo,hi]}
+function buildKeys(){hintSig='\0';let k=$('keys');k.innerHTML='';let[lo,hi]=keyRange(),whites=[];for(let n=lo;n<=hi;n++)if(![1,3,6,8,10].includes(n%12))whites.push(n);
+ whites.forEach((n,i)=>{let d=document.createElement('div');d.className='w';d.dataset.n=n;d.style.left=(i*100/whites.length)+'%';d.style.width=(100/whites.length)+'%';d.style.height='100%';d.onpointerdown=()=>press(n);if(notation!=='staff'){let lb=document.createElement('span');lb.className='keylab';lb.innerHTML=keyLabelHTML(n);d.appendChild(lb)}k.appendChild(d)});
+ let wi=0;for(let n=lo;n<=hi;n++){if([1,3,6,8,10].includes(n%12)){let d=document.createElement('div');d.className='b';d.dataset.n=n;d.style.left=((wi-.32)*100/whites.length)+'%';d.style.width=(.64*100/whites.length)+'%';d.style.height='62%';d.onpointerdown=()=>press(n);if(notation!=='staff'){let lb=document.createElement('span');lb.className='keylab';lb.innerHTML=keyLabelHTML(n);d.appendChild(lb)}k.appendChild(d)}else wi++}}
+// SMF parser
+function parse(buf){let b=new Uint8Array(buf),p=0;const u32=()=>((b[p++]<<24)|(b[p++]<<16)|(b[p++]<<8)|b[p++])>>>0,u16=()=>(b[p++]<<8)|b[p++];
+ if(String.fromCharCode(...b.slice(0,4))!=='MThd')throw Error('不是 MIDI file');p=4;let len=u32();let fmt=u16(),ntrk=u16(),div=u16();ppq=(div&0x8000)?480:(div||480);p=8+len;let tracks=[],tempos=[{tick:0,us:500000}];
+ while(p<b.length){let type=String.fromCharCode(...b.slice(p,p+4));p+=4;let l=u32(),end=p+l;if(type!=='MTrk'){p=end;continue}
+  let tick=0,run=0,ev=[],open=new Map();const vlq=()=>{let v=0,c;do{c=b[p++];v=(v<<7)|(c&127)}while(c&128);return v};
+  while(p<end){tick+=vlq();let st=b[p];if(st&128){run=st;p++}else st=run;
+   if(st===0xFF){let t=b[p++],l2=vlq();if(t===0x51&&l2===3)tempos.push({tick,us:(b[p]<<16)|(b[p+1]<<8)|b[p+2]});p+=l2}else if(st===0xF0||st===0xF7){p+=vlq()}else{let hi=st&0xF0,ch=st&15,d1=b[p++],d2=(hi===0xC0||hi===0xD0)?0:b[p++];
+    if(hi===0x90&&d2>0){let k=ch*128+d1;(open.get(k)||open.set(k,[]).get(k)).push({tick,note:d1,ch,vel:d2})}
+    else if(hi===0x80||(hi===0x90&&d2===0)){let q=open.get(ch*128+d1);if(q&&q.length){let s0=q.shift();ev.push({...s0,endTick:Math.max(tick,s0.tick+1)})}}}}
+  for(let q of open.values())for(let s0 of q)ev.push({...s0,endTick:s0.tick+ppq});ev.sort((a,b2)=>a.tick-b2.tick||a.note-b2.note);tracks.push(ev);p=end}
+ tempos.sort((a,b2)=>a.tick-b2.tick);const t2s=tick=>{let sec=0,prev=0,us=500000;for(let t of tempos){if(t.tick>=tick)break;sec+=(t.tick-prev)*us/1e6/ppq;prev=t.tick;us=t.us}return sec+(tick-prev)*us/1e6/ppq};
+ tracks.forEach(tr=>tr.forEach(n=>{n.start=t2s(n.tick);n.end=t2s(n.endTick||n.tick+ppq)}));
+ return tracks}
+function loadTracks(tracks){parsed=tracks;let s=$('track'),s2=$('track2');s.innerHTML='';s2.innerHTML='<option value="">聲道二：無</option>';
+ let combos=[];tracks.forEach((t,i)=>{let chs=[...new Set(t.map(e=>e.ch))];chs.forEach(ch=>{let cnt=t.filter(e=>e.ch===ch).length;combos.push({v:i+':'+ch,cnt});
+  let o=document.createElement('option');o.value=i+':'+ch;o.textContent=`聲道一：軌道 ${i+1}／聲道 ${ch+1}（${cnt} 音）`;s.appendChild(o);
+  let o2=document.createElement('option');o2.value=i+':'+ch;o2.textContent=`聲道二：軌道 ${i+1}／聲道 ${ch+1}（${cnt} 音）`;s2.appendChild(o2)})});
+ if(!s.options.length){notice('沒有音符');return}
+ // 預設配對：取音符最多的兩個組合，再依音高中位數排序——高音（旋律）聲道一橘在上、低音聲道二藍在下
+ // （bbobble 低音軌音符最多，舊版把低音放上面、旋律放下面，譜看起來是反的）
+ combos.sort((a,b)=>b.cnt-a.cnt);
+ const medianOf=v=>{let a=comboNotes(v).map(n=>n.note).sort((x,y)=>x-y);return a.length?a[Math.floor(a.length/2)]:60};
+ let top=combos.slice(0,2).sort((a,b)=>medianOf(b.v)-medianOf(a.v));
+ s.value=top[0].v;
+ if(top.length>1)s2.value=top[1].v;
+ else{ // 只有一個軌道/聲道（如 Merry Christmas 2067 音全在軌道3聲道1，左右手同聲道）：
+  // 沒有第二聲道可配對，改以中央 C 自動分高低音雙譜，聲道二不再是「無」
+  let all=comboNotes(top[0].v),hi=all.filter(n=>n.note>=60).length,lo=all.length-hi;
+  if(hi>=20&&lo>=20){let o=document.createElement('option');o.value='__split__';o.textContent='聲道二：同聲道自動分低音（中央C以下）';s2.appendChild(o);s2.value='__split__'}
+  else s2.value=''}
+ pick()}
+function comboNotes(v){if(!v||!parsed)return[];let[ti,ch]=v.split(':').map(Number);return parsed[ti].filter(e=>e.ch===ch)}
+function comboLabel(v){if(!v)return null;let[ti,ch]=v.split(':').map(Number);return`軌道${ti+1}聲道${ch+1}`}
+function buildPbNotes(){let v1=$('track').value,v2=$('track2').value;
+ if(v2==='__split__'){let all=comboNotes(v1);
+  pbNotes=all.map(n=>({...n,voice:n.note>=60?0:1})).sort((a,b)=>a.start-b.start||a.voice-b.voice||a.note-b.note);
+  pbVoiceLabels=[comboLabel(v1)+'高音',comboLabel(v1)+'低音'];}
+ else{pbNotes=[...comboNotes(v1).map(n=>({...n,voice:0})),...(v2&&v2!==v1?comboNotes(v2).map(n=>({...n,voice:1})):[])].sort((a,b)=>a.start-b.start||a.voice-b.voice||a.note-b.note);
+  pbVoiceLabels=[comboLabel(v1),v2&&v2!==v1?comboLabel(v2):null].filter(Boolean)}
+ pbDuration=pbNotes.length?Math.max(...pbNotes.map(n=>n.end||0)):0}
+function pick(){let [ti,ch]=$('track').value.split(':').map(Number);notes=parsed[ti].filter(e=>e.ch===ch).sort((a,b)=>a.tick-b.tick);buildPbNotes();reset()}
+function reset(){if(typeof stopDemo==='function')stopDemo();if(typeof pbStop==='function')pbStop(false);idx=ok=ng=streak=best=bonus=wrongStreak=wrongHere=0;pomAway=false;$('pom').classList.remove('show');pomState();start=Date.now();buildKeys();if(typeof vsOn!=='undefined'&&vsOn){P=vnew();D=vnew();buildVKeys('keysL',true);buildVKeys('keysR',false);drawVS()}draw()}
+$('track').onchange=pick;$('track2').onchange=()=>{buildPbNotes();pbStop(true);buildKeys();if(mode==='play')drawPlay()};$('reset').onclick=reset;$('keyhint').onchange=updateKeyHint;$('notation').onchange=e=>{notation=e.target.value;buildKeys();if(vsOn){buildVKeys('keysL',true);buildVKeys('keysR',false);drawVS()}else draw()};$('hintbtn').onclick=()=>{showHint=!showHint;$('hintbtn').textContent='提示音名：'+(showHint?'開':'關');draw();if(vsOn)drawVS()};
+$('file').onchange=async e=>{try{loadTracks(parse(await e.target.files[0].arrayBuffer()))}catch(err){notice(err.message)}};
+function loadSample(){ppq=480;let mel=[60,60,67,67,69,69,67,65,65,64,64,62,62,60];
+ let bass=[48,55,53,55,48,55,53,55,48,55,53,55,48,43];
+ loadTracks([mel.map((note,i)=>({tick:i*480,endTick:i*480+440,note,ch:0,vel:100,start:i*.5,end:i*.5+.46})),
+             bass.map((note,i)=>({tick:i*480,endTick:i*480+440,note,ch:1,vel:92,start:i*.5,end:i*.5+.46}))])}
+$('sample').onclick=loadSample;
+function bindInput(){if(!midiAccess)return;let sel=$('in').value;midiAccess.inputs.forEach(i=>{i.onmidimessage=(sel&&sel!=='none'&&(sel==='all'||sel===i.id))?m=>{let [st,n,v]=m.data;if((st&0xF0)===0x90&&v>0)press(n)}:null})}
+const isMsSynth=name=>/microsoft|wavetable|gs\s*synth/i.test(name||'');
+const isController=name=>/\bMPK\b|Keystation|Launchkey|Oxygen\s*\d|KeyLab|MiniLab|MicroLab|BeatStep|KeyStep|nanoKEY|microKEY|iRig Keys|Impact\s*(GX|LX)|A49|A61|Q49|Q61|V49|V61/i.test(name||'');
+let midiOutSilent=false;
+const isWindows=/windows/i.test(navigator.userAgent||'');
+let outChoice=''; // ''=瀏覽器合成, '__windows__', '__usb__', 或裝置 id
+function group(sel,label){let g=document.createElement('optgroup');g.label=label;sel.appendChild(g);return g}
+function addOpt(parent,value,text,disabled){let op=document.createElement('option');op.value=value;op.textContent=text;if(disabled)op.disabled=true;parent.appendChild(op);return op}
+function outStatus(msg){let h=$('outhint');if(h)h.textContent=msg}
+function refreshInputs(){
+ if(!midiAccess)return;let acc=midiAccess,si=$('in'),prev=si.value;si.innerHTML='';
+ let gi0=group(si,'不用裝置');addOpt(gi0,'none','輸入：螢幕／電腦鍵盤');
+ let gi1=group(si,'USB／外接 MIDI 輸入（你彈的鍵盤）');
+ if(acc.inputs.size>1)addOpt(gi1,'all','輸入：全部 USB 鍵盤');
+ acc.inputs.forEach(i=>addOpt(gi1,i.id,'輸入 USB：'+i.name));
+ if(!acc.inputs.size)addOpt(gi1,'','（沒有偵測到 USB 鍵盤）',true);
+ let vals=[...si.options].map(o=>o.value);
+ si.value=vals.includes(prev)?prev:(acc.inputs.size===1?[...acc.inputs.values()][0].id:(acc.inputs.size>1?'all':'none'));
+ si.onchange=bindInput;bindInput()}
+// 輸出邏輯：瀏覽器合成／Windows 微軟合成器／USB 音源三種「永遠」都在選單裡、永遠可選。
+// 連接前選 Windows／USB 會自動連接；連接後重建選單也保留三種，不換成 disabled 佔位。
+// 若瀏覽器真的沒列出該裝置：誠實提示、暫回瀏覽器合成，但該選項留在選單裡可再選。
+function refreshOutputs(choice){
+ choice=choice||'';
+ let s=$('out'),outs=midiAccess?[...midiAccess.outputs.values()]:[];
+ let ms=outs.filter(o=>isMsSynth(o.name)),usbAll=outs.filter(o=>!isMsSynth(o.name));
+ let usb=usbAll.filter(o=>!isController(o.name)),ctrl=usbAll.filter(o=>isController(o.name));
+ s.innerHTML='';
+ let go0=group(s,'瀏覽器內建（非微軟）');addOpt(go0,'','輸出：瀏覽器合成（預設・會出聲）');
+ let go1=group(s,'Windows 系統');
+ addOpt(go1,'__windows__',ms.length?'輸出：Windows 微軟 MIDI 合成器（'+ms[0].name+'）':'輸出：Windows 微軟 MIDI 合成器');
+ if(ms.length>1)ms.forEach(o=>addOpt(go1,o.id,'輸出：Windows 微軟 MIDI 合成器（'+o.name+'）'));
+ let go2=group(s,'USB／外接 MIDI 輸出（SC-8850／MT-32 等）');
+ addOpt(go2,'__usb__',usb.length?'輸出 USB：'+usb[0].name+(usb.length>1?'（第一個音源）':''):'輸出 USB：SC-8850／MT-32 等音源');
+ if(usb.length>1)usb.forEach(o=>addOpt(go2,o.id,'輸出 USB：'+o.name));
+ if(ctrl.length){let go3=group(s,'⚠ 鍵盤控制器（無發聲器，選它沒聲音）');ctrl.forEach(o=>addOpt(go3,o.id,'⚠ '+o.name+'（無發聲器・請選在輸入）'))}
+ let chosen=null,effective=choice;
+ if(choice==='__windows__'){chosen=ms[0]||null;if(midiAccess&&!chosen)effective=''}
+ else if(choice==='__usb__'){chosen=usb[0]||null;if(midiAccess&&!chosen)effective=''}
+ else if(choice){chosen=outs.find(o=>o.id===choice)||null;if(!chosen)effective=''}
+ midiOut=chosen;midiOutSilent=!!(chosen&&isController(chosen.name));outChoice=effective;s.value=effective;
+ return{chosen,ok:effective===choice,ms,usb,ctrl,outs}}
+async function connectMidi(choice){
+ choice=choice||'';
+ if(!navigator.requestMIDIAccess){notice('此裝置不支援 Web MIDI（iPhone／iPad 無 Web MIDI），沒有連上外接裝置。\n聲音用瀏覽器合成，照常出聲；外接 USB 鍵盤／音源請在支援 Web MIDI 的電腦上用。');refreshOutputs('');outStatus('此裝置不支援 Web MIDI（iPhone／iPad 無 Web MIDI），沒有假裝連上；預設瀏覽器合成出聲，點琴鍵或 ▶ DEMO 就有聲音。');return null}
+ try{
+  if(!midiAccess){midiAccess=await navigator.requestMIDIAccess();
+   midiAccess.onstatechange=()=>{refreshInputs();let r=refreshOutputs(outChoice);
+    if(!r.ok)outStatus('裝置變更，輸出暫回瀏覽器合成；Windows／USB 選項還在選單裡，可重選。USB 鍵盤是「輸入」。')}}
+  refreshInputs();
+  let r=refreshOutputs(choice);
+  if(choice==='__windows__'&&!r.ok){
+   let names=r.outs.length?r.outs.map(o=>o.name||'(無名稱)').join('、'):'（一個輸出都沒有）';
+   notice('瀏覽器沒有列出 Windows 微軟 MIDI 合成器，所以不能假裝選它，先用瀏覽器合成。\n「Windows 微軟 MIDI 合成器」選項還在選單裡、沒有消失，允許 MIDI 權限後可再選一次。\n目前瀏覽器列出的 MIDI 輸出：'+names);
+   outStatus('輸出：瀏覽器合成（非微軟）— Windows 微軟合成器未被瀏覽器列出，選項保留可重選。USB 鍵盤是「輸入」。');
+   return null}
+  if(choice==='__usb__'&&!r.ok){
+   if(r.ctrl.length)notice('只偵測到鍵盤控制器：'+r.ctrl.map(o=>o.name).join('、')+'。\n它是鍵盤、沒有發聲器，選它當輸出不會出聲；它應該選在左邊「輸入」。\n輸出先用瀏覽器合成，照常出聲。要外接聲音請接 SC-8850／MT-32 等音源再選。');
+   else notice('沒有偵測到 USB MIDI 音源，請確認 SC-8850／MT-32 已開機並接上 USB，先用瀏覽器合成出聲。');
+   outStatus('輸出：瀏覽器合成（會出聲）— '+(r.ctrl.length?'MPK 等控制器無發聲器，不當輸出；請選在輸入':'未偵測到 USB 音源')+'。');
+   return null}
+  if(r.chosen&&midiOutSilent)outStatus('⚠ '+r.chosen.name+' 是鍵盤控制器、無發聲器；聲音由瀏覽器合成出。MPK 請選在「輸入」。');
+  else outStatus('輸出：'+(!r.chosen?'瀏覽器合成（預設・會出聲）':isMsSynth(r.chosen.name)?'Windows 微軟 MIDI 合成器（'+r.chosen.name+'）':'USB：'+r.chosen.name)+'。USB 鍵盤是「輸入」。');
+  return r.chosen;
+ }catch(e){notice('Web MIDI 連接失敗：'+e.message+'\n先用瀏覽器合成出聲；要連外接裝置請確認已允許 MIDI 權限。');refreshOutputs('');return null}}
+$('out').onchange=async e=>{let v=e.target.value;
+ if(!v){refreshOutputs('');outStatus('輸出：瀏覽器合成（非微軟）。三種輸出都在選單裡，隨時可換。USB 鍵盤是「輸入」。')}
+ else await connectMidi(v)}; // Windows／USB／指定裝置：未連接會自動連接，連接後三種都還在
+$('in').onchange=async e=>{if(e.target.value==='__usb_in__'){await connectMidi(outChoice);if(!midiAccess)e.target.value='none'}else bindInput()};
+$('midi').onclick=async()=>{await connectMidi(outChoice);
+ if(midiAccess){let outs=[...midiAccess.outputs.values()],ms=outs.filter(o=>isMsSynth(o.name)),usb=outs.filter(o=>!isMsSynth(o.name)&&!isController(o.name)),ctrl=outs.filter(o=>isController(o.name));
+  outStatus('MIDI 已連接：輸入 USB 鍵盤 '+midiAccess.inputs.size+' 個（彈它出聲走輸出）；輸出維持瀏覽器合成出聲（預設）；USB 音源 '+usb.length+' 個'+(ctrl.length?'；控制器 '+ctrl.map(o=>o.name).join('、')+' 無發聲器、不當輸出':'')+'。')}};
+let keymap={a:60,w:61,s:62,e:63,d:64,f:65,t:66,g:67,y:68,h:69,u:70,j:71,k:72};
+addEventListener('keydown',e=>{if(mode==='play'&&e.code==='Space'&&!/SELECT|INPUT|BUTTON/.test(document.activeElement.tagName)){e.preventDefault();pbPlaying?pbPause():pbPlay();return}let n=keymap[e.key.toLowerCase()];if(n)press(n)});
+
+// Versus mode
+let vsOn=false,vsTimer=null;
+let P=null,D=null;
+function vnew(){return{idx:0,ok:0,ng:0,streak:0,best:0,score:0}}
+function vstat(){let f=(a,b)=>`　分 ${a.score}　連對 ${a.streak}　${Math.min(a.idx,notes.length)}/${notes.length}`;$('vstatL').textContent=f(P);$('vstatR').textContent=f(D)}
+function drawVS(){drawSide($('staffL'),P,'#d33');drawSide($('staffR'),D,'#e67e22');vstat();updateKeyHint()}
+function drawSide(c,st,col){let r=c.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2),W=Math.max(160,r.width),H=Math.max(88,r.height);c.width=W*dpr;c.height=H*dpr;let x=c.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
+ if(notation!=='staff'){drawSeq(x,W,H,st.idx,col);return}
+ let s=Math.max(4.5,Math.min(13,(H-42)/11)),tt=Math.max(24,(H-8*s)/2),left=8,right=W-8,clefW=s*4;
+ x.strokeStyle='#333';for(let i=0;i<5;i++){x.beginPath();x.moveTo(left,tt+i*s);x.lineTo(right,tt+i*s);x.stroke()}
+ drawTrebleClef(x,left,tt,s,'#111');
+ let dx=Math.max(30,s*3.6),sx=left+clefW+dx*.6,count=Math.max(3,Math.floor((right-sx)/dx)),from=Math.max(0,Math.min(st.idx-1,Math.max(0,notes.length-count)));
+ notes.slice(from,from+count).forEach((n,i)=>{let p=from+i,px=sx+i*dx,dia=diaOf(n.note);
+  let py=tt+4*s-(dia-diaOf(64))*s/2; x.strokeStyle='#333';for(let ly=tt+5*s;ly<=py+s*.4;ly+=s){x.beginPath();x.moveTo(px-s*.9,ly);x.lineTo(px+s*.9,ly);x.stroke()}for(let ly=tt-s;ly>=py-s*.4;ly-=s){x.beginPath();x.moveTo(px-s*.9,ly);x.lineTo(px+s*.9,ly);x.stroke()}
+  x.fillStyle=p===st.idx?col:p<st.idx?'#999':'#111';x.beginPath();x.ellipse(px,py,s*.72,s*.5,-.4,0,7);x.fill();
+  x.fillRect(px+s*.62,py-s*3.2,Math.max(1.5,s/7),s*3.2);
+  if(showHint){x.font=`${Math.max(9,s*.8)}px sans-serif`;x.fillText(nm(n.note),px-s*.7,H-6)}})}
+function fight(who){let el=who==='pom'?$('vpom'):$('vmuse'),foe=who==='pom'?D:P;
+ foe.score=Math.max(0,foe.score-300);foe.streak=0;
+ $('vmsg').textContent=who==='pom'?'🐾 '+petName()+'衝去隔壁打架！Muse寶寶 -300':'✨ Muse寶寶衝來打架！你 -300';
+ el.classList.add('fight');setTimeout(()=>el.classList.remove('fight'),900)}
+function vhit(st,who){st.ok++;st.streak++;st.best=Math.max(st.best,st.streak);st.score+=100+st.streak*5;st.idx++;
+ if(st.streak>0&&st.streak%8===0)fight(who);
+ if(st.idx>=notes.length)vfinish()}
+function vfinish(){clearInterval(vsTimer);vsTimer=null;
+ let win=P.score===D.score?'平手！':P.score>D.score?'🐾 '+petName()+'贏了！':'✨ Muse寶寶贏了！';
+ $('vmsg').textContent=win+` ${P.score} : ${D.score}`;drawVS()}
+function vpress(n){ensureAudio();muteDemoForStudent();flash(n);if(!P||P.idx>=notes.length)return;
+ if(n===notes[P.idx].note){if(keySoundOn())sound(n);vhit(P,'pom')}else{P.ng++;P.streak=0;P.score=Math.max(0,P.score-20);if(keySoundOn())sound(n);$('vmsg').textContent=keySoundOn()?'按錯了，Muse寶寶偷笑':'按錯了（鍵盤發聲關），Muse寶寶偷笑'}
+ drawVS()}
+function museTurn(){if(!D||D.idx>=notes.length)return;
+ if(Math.random()<0.82){let n=notes[D.idx].note;document.querySelectorAll('#keysR [data-n]').forEach(e=>{if(+e.dataset.n===n){let cls=n>=60?'on-right':'on-left';e.classList.add(cls);setTimeout(()=>e.classList.remove(cls),220)}});vhit(D,'muse')}
+ else{D.ng++;D.streak=0;$('vmsg').textContent='Muse寶寶按錯了，機會來了！'}
+ drawVS()}
+function buildVKeys(id,clickable){hintSig='\0';let k=$(id);k.innerHTML='';let[lo,hi]=keyRange(),whites=[];for(let n=lo;n<=hi;n++)if(![1,3,6,8,10].includes(n%12))whites.push(n);
+ whites.forEach((n,i)=>{let d=document.createElement('div');d.className='w';d.dataset.n=n;d.style.left=(i*100/whites.length)+'%';d.style.width=(100/whites.length)+'%';d.style.height='100%';if(clickable)d.onpointerdown=()=>vpress(n);if(notation!=='staff'){let lb=document.createElement('span');lb.className='keylab';lb.innerHTML=keyLabelHTML(n);d.appendChild(lb)}k.appendChild(d)});
+ let wi=0;for(let n=lo;n<=hi;n++){if([1,3,6,8,10].includes(n%12)){let d=document.createElement('div');d.className='b';d.dataset.n=n;d.style.left=((wi-.32)*100/whites.length)+'%';d.style.width=(.64*100/whites.length)+'%';d.style.height='62%';if(clickable)d.onpointerdown=()=>vpress(n);if(notation!=='staff'){let lb=document.createElement('span');lb.className='keylab';lb.innerHTML=keyLabelHTML(n);d.appendChild(lb)}k.appendChild(d)}else wi++}}
+function setMode(m){mode=m;stopDemo();pbStop(false);clearInterval(vsTimer);vsTimer=null;vsOn=(m==='vs');
+ document.querySelectorAll('.modebtn').forEach(b=>b.classList.toggle('active',b.dataset.mode===m));
+ $('vs').style.display=vsOn?'flex':'none';document.querySelector('main').style.display=vsOn?'none':'flex';
+ document.body.classList.toggle('playmode',m==='play');$('pom').style.display=(m==='learn')?'block':'none';$('playrow').style.display=(m==='play')?'flex':'none';
+ $('demo').textContent='▶ DEMO';$('demo').classList.remove('playing');
+ if(vsOn){if(!notes.length){notice('先載入 MIDI 或按範例');setMode('learn');return}P=vnew();D=vnew();buildVKeys('keysL',true);buildVKeys('keysR',false);$('vmsg').textContent='挑戰賽開始！連對 8 次衝去隔壁打架';drawVS();vsTimer=setInterval(museTurn,950)}
+ else{buildKeys();draw()}}
+document.querySelectorAll('.modebtn').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
+let _press=press;press=function(n){if(vsOn)vpress(n);else _press(n)};
+addEventListener('resize',()=>{if(vsOn)drawVS()});
+
+// DEMO playback (top-right ▶ DEMO button): plays current notes, flashes keys, no score change;
+// student key press mutes DEMO sound (muteDemoForStudent), flashing guide continues
+function stopDemo(){if(demoTimer){clearTimeout(demoTimer);demoTimer=null}demoIdx=-1;demoMuted=false;
+ demoVoices.forEach(v=>{if(v.timer)clearTimeout(v.timer);
+   if(v.midiOff){try{v.midiOff()}catch(e){}}
+   if(v.gain&&v.osc){let AC=window._ac,t=AC?AC.currentTime:0;
+    try{v.gain.gain.cancelScheduledValues(t);v.gain.gain.setValueAtTime(0,t);v.osc.stop(t)}catch(e){}}});
+ demoVoices.clear();
+ let b=$('demo');b.textContent='▶ DEMO';b.classList.remove('playing')}
+let demoStarting=false;
+async function playDemo(){if(demoTimer||demoStarting){stopDemo();demoStarting=false;return}if(!notes.length){notice('先載入 MIDI 或按內建範例');return}
+ demoStarting=true;await resumeAudio();demoStarting=false;if(demoTimer)return;
+ demoMuted=false;let b=$('demo');b.textContent='■ 停止';b.classList.add('playing');
+ let i=vsOn?P.idx:idx; if(i>=notes.length)i=0;
+ const step=()=>{if(i>=notes.length){stopDemo();return}demoIdx=i;let tick=notes[i].tick;
+  while(i<notes.length&&notes[i].tick===tick){flash(notes[i].note);if(!demoMuted)sound(notes[i].note,'demo');i++}
+  let wait=i<notes.length?Math.max(120,Math.min(1200,(notes[i].tick-tick)/ppq*450)):450;demoTimer=setTimeout(step,wait)};
+ step()}
+$('demo').onclick=()=>{if(mode==='play'){pbPlaying?pbPause():pbPlay()}else playDemo()};
+
+// ---------- Playback mode (PianoPlay merged): speed control, no echo ----------
+function fmtT(s){s=Math.max(0,Math.floor(s||0));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
+function pbCur(){return pbPlaying?pbAnchorPos+(performance.now()-pbAnchorTime)/1000*pbSpeed:pbPos}
+function pbSetKey(n,on,voice){let cls=n>=60?'on-right':'on-left'; // 依音高分左右手，不依聲道
+document.querySelectorAll('#keys [data-n="'+n+'"]').forEach(e=>e.classList.toggle(cls,on))}
+function drawPlay(){let c=$('staff'),r=c.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2),W=Math.max(260,r.width),H=Math.max(130,r.height);c.width=W*dpr;c.height=H*dpr;let x=c.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.clearRect(0,0,W,H);
+ // 雙聲道各自獨立五線譜，但展示版所有面板只有高音譜號；
+ // 低音聲道以高音譜表下方加線表示，音高位置不變。
+ let left=10,right=W-10,clefW=Math.max(42,Math.min(64,W*.07));
+ let voices=[0,1].filter(v=>pbNotes.some(n=>n.voice===v));if(!voices.length)voices=[0];
+ let panelH=H/voices.length,t=pbCur(),win=8,x0=left+clefW+18,x1=right-14,pxs=(x1-x0)/win,playX=x0+win*.28*pxs,t0=t-win*.28;
+ voices.forEach((v,pi)=>{
+  let panelY=pi*panelH,col=v?'#4361ee':'#e85d04',dark=v?'#243a8f':'#9a3d00',pale=v?'#b9c6f2':'#f4c7a1';
+  x.fillStyle=v?'#eef2ff':'#fff4ec';x.fillRect(0,panelY,W,panelH);
+  if(pi){x.strokeStyle='#8aa0b4';x.lineWidth=2;x.beginPath();x.moveTo(0,panelY);x.lineTo(W,panelY);x.stroke()}
+  let vn=pbNotes.filter(n=>n.voice===v);
+  let dias=vn.map(n=>diaOf(n.note)).sort((a,b)=>a-b);
+  let median=dias.length?dias[Math.floor(dias.length/2)]:41;
+  let treble=true; // 展示版定版：不依音域換譜號
+  let labelH=24;
+  x.fillStyle=col;x.font='bold 14px sans-serif';
+  x.fillText('聲道'+(v?'二':'一')+' '+(pbVoiceLabels[v]||'')+'（中央C以上右手橘／以下左手藍・'+(notation==='jianpu'?'數字簡譜 1=C':notation==='name'?'音名':'高音譜號')+'）',left+2,panelY+17);
+  if(!vn.length)return;
+  if(notation!=='staff'){
+   // 音名／簡譜播放：依時間橫向捲動，縱向依音高（高音在上），發聲中紅字放大，時值畫底線
+   x.strokeStyle='#d33';x.lineWidth=2;x.beginPath();x.moveTo(playX,panelY+labelH+2);x.lineTo(playX,panelY+panelH-4);x.stroke();
+   let lo=Math.min(...vn.map(n=>n.note)),hi=Math.max(...vn.map(n=>n.note)),rng=Math.max(12,hi-lo);
+   let fs=Math.max(15,Math.min(24,panelH*.16));
+   for(let n of vn){if(n.end<t0||n.start>t0+win)continue;
+    let px=x0+(n.start-t0)*pxs;
+    let py=panelY+labelH+fs+(hi-n.note)/rng*Math.max(10,panelH-labelH-fs*2.2);
+    let sounding=t>=n.start&&t<n.end,past=n.end<=t;
+    x.strokeStyle=past?(n.note>=60?'#f4c7a1':'#b9c6f2'):(n.note>=60?'#e85d04':'#4361ee');x.lineWidth=sounding?3:2;x.beginPath();
+    x.moveTo(px-fs*.4,py+fs*.72);x.lineTo(px+Math.max(fs*.8,(n.end-n.start)*pxs),py+fs*.72);x.stroke();
+    drawNoteLabel(x,px,py,n.note,sounding?fs*1.25:fs,sounding?'#d33':past?(n.note>=60?'#f4c7a1':'#b9c6f2'):(n.note>=60?'#9a3d00':'#243a8f'))}
+   return}
+  let topDia=45,botDia=topDia-8; // 高音譜上線 F5、最下線 E4（dia 座標）
+  let diaHi=Math.max(topDia,dias[dias.length-1]),diaLo=Math.min(botDia,dias[0]);
+  let avail=panelH-labelH-14,span=Math.max(8,diaHi-diaLo);
+  let s=Math.max(4.5,Math.min(15,(avail-6)*2/(span+2))); // 譜距依本聲道音域縮放，音符不跨出自己面板
+  let top=panelY+labelH+7+Math.max(0,(avail-span*s/2)/2)+(diaHi-topDia)*s/2;
+  x.strokeStyle='#333';x.lineWidth=Math.max(1,s/9);
+  for(let i=0;i<5;i++){x.beginPath();x.moveTo(left,top+i*s);x.lineTo(right,top+i*s);x.stroke()}
+  x.beginPath();x.moveTo(left,top);x.lineTo(left,top+4*s);x.stroke();
+  x.fillStyle=col;
+  drawTrebleClef(x,left,top,s,col);
+  // 紅色播放線只畫在本面板譜面區，不穿過標籤列
+  x.strokeStyle='#d33';x.lineWidth=2;x.beginPath();x.moveTo(playX,panelY+labelH+2);x.lineTo(playX,panelY+panelH-4);x.stroke();
+  for(let n of vn){if(n.end<t0||n.start>t0+win)continue;
+   let px=x0+(n.start-t0)*pxs,dia=diaOf(n.note),py=top+(topDia-dia)*s/2;
+   x.strokeStyle='#333';x.lineWidth=Math.max(1,s/9);
+   for(let d=topDia+2;d<=dia;d+=2){let ly=top-(d-topDia)*s/2;x.beginPath();x.moveTo(px-s*.9,ly);x.lineTo(px+s*.9,ly);x.stroke()}
+   for(let d=botDia-2;d>=dia;d-=2){let ly=top+(topDia-d)*s/2;x.beginPath();x.moveTo(px-s*.9,ly);x.lineTo(px+s*.9,ly);x.stroke()}
+   let sounding=t>=n.start&&t<n.end,past=n.end<=t;
+   x.fillStyle=sounding?(n.note>=60?'#e85d04':'#4361ee'):past?(n.note>=60?'#f4c7a1':'#b9c6f2'):(n.note>=60?'#9a3d00':'#243a8f');
+   x.beginPath();x.ellipse(px,py,s*.72,s*.5,-.4,0,7);x.fill();
+   let up=dia<topDia-4;x.fillRect(up?px+s*.62:px-s*.72,up?py-s*3.2:py,Math.max(1.5,s/7),s*3.2);
+   if(names[n.note%12].includes('#')){x.font=`${s*1.5}px serif`;x.fillText('♯',px-s*1.7,py+s*.5)}}});
+ stat();updateKeyHint();if(!pbSeeking)$('seek').value=pbDuration?Math.round(pbCur()/pbDuration*1000):0}
+function pbVoiceOn(n,delaySec){let key=n.ch+':'+n.note+':'+n.start+':'+Math.random();
+ if(midiOut&&!midiOutSilent){midiOut.send([0x90|n.ch,n.note,Math.max(1,n.vel||96)],performance.now()+delaySec*1000);pbVoices.set(key,{midi:true,ch:n.ch,note:n.note});return key}
+ if(midiOut&&midiOutSilent)midiOut.send([0x90|n.ch,n.note,Math.max(1,n.vel||96)],performance.now()+delaySec*1000);
+ let AC=ensureAudio();
+ let t=AC.currentTime+Math.max(0,delaySec),o=AC.createOscillator(),o2=AC.createOscillator(),g=AC.createGain(),g2=AC.createGain(),f=AC.createBiquadFilter();
+ let fq=440*Math.pow(2,(n.note-69)/12);o.type='triangle';o.frequency.value=fq;o2.type='sine';o2.frequency.value=fq*2;g2.gain.value=.18;
+ f.type='lowpass';f.frequency.value=Math.min(6000,fq*6);let vol=.20*((n.vel||96)/127);
+ g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.012);g.gain.setTargetAtTime(vol*.55,t+.012,.18); // 短衰減、無 echo/reverb
+ o.connect(f);o2.connect(g2);g2.connect(f);f.connect(g);g.connect(masterOut(AC));o.start(t);o2.start(t);
+ pbVoices.set(key,{osc:[o,o2],gain:g,note:n.note,ch:n.ch});return key}
+function pbVoiceOff(key,immediate){let v=pbVoices.get(key);if(!v)return;pbVoices.delete(key);
+ if(v.midi){if(midiOut)midiOut.send([0x80|v.ch,v.note,0]);return}
+ let AC=window._ac;if(!AC)return;let t=AC.currentTime;
+ try{v.gain.gain.cancelScheduledValues(t);if(immediate){v.gain.gain.setValueAtTime(0,t);v.osc.forEach(o=>{try{o.stop(t)}catch(e){}})}
+ else{v.gain.gain.setTargetAtTime(0,t,.02);v.osc.forEach(o=>o.stop(t+.08))}}catch(e){}}
+function pbAllOff(){for(let k of[...pbVoices.keys()])pbVoiceOff(k,true); // 停止立即靜音，不等尾音
+ if(midiOut){if(midiOut.clear)midiOut.clear();for(let ch=0;ch<16;ch++){midiOut.send([0xB0|ch,120,0]);midiOut.send([0xB0|ch,123,0])}}
+ pbTimers.forEach(t=>clearTimeout(t));pbTimers.clear();
+ document.querySelectorAll('.on-right,.on-left').forEach(e=>e.classList.remove('on-right','on-left'))}
+function pbSchedule(){if(!pbPlaying)return;let t=pbCur(),horizon=t+.18*pbSpeed;
+ while(pbSched<pbNotes.length&&pbNotes[pbSched].start<=horizon){let n=pbNotes[pbSched++];if(n.end<=t)continue;
+  let delay=Math.max(0,(n.start-t)/pbSpeed),dur=Math.max(.03,(n.end-Math.max(t,n.start))/pbSpeed);
+  let key=pbVoiceOn(n,delay);
+  pbTimers.set(key+'on',setTimeout(()=>pbSetKey(n.note,true,n.voice),delay*1000));
+  pbTimers.set(key+'off',setTimeout(()=>{pbVoiceOff(key,false);if(![...pbVoices.values()].some(v=>v.note===n.note))pbSetKey(n.note,false,n.voice)},(delay+dur)*1000))}
+ if(t>=pbDuration+.3){if($('loop').checked){pbSeek(0);return}pbStop(true);stat()}}
+function pbTick(){if(mode==='play')drawPlay();if(pbPlaying)pbRaf=requestAnimationFrame(pbTick)}
+let pbStarting=false;
+async function pbPlay(){if(pbPlaying||pbStarting)return;if(!pbNotes.length){notice('先載入 MIDI 或按範例');return}if(pbPos>=pbDuration)pbPos=0;
+ pbStarting=true;await resumeAudio();pbStarting=false;if(pbPlaying)return;
+ pbPlaying=true;pbAnchorPos=pbPos;pbAnchorTime=performance.now();
+ pbSched=pbNotes.findIndex(n=>n.end>pbPos);if(pbSched<0)pbSched=pbNotes.length;
+ $('playpause').textContent='⏸ 暫停';$('demo').textContent='■ 停止';$('demo').classList.add('playing');
+ clearInterval(pbTimer);pbTimer=setInterval(pbSchedule,25);pbSchedule();cancelAnimationFrame(pbRaf);pbRaf=requestAnimationFrame(pbTick)}
+function pbPause(){if(pbPlaying)pbPos=pbCur();pbPlaying=false;clearInterval(pbTimer);cancelAnimationFrame(pbRaf);pbAllOff();
+ $('playpause').textContent='▶ 播放';$('demo').textContent='▶ DEMO';$('demo').classList.remove('playing');if(mode==='play')drawPlay()}
+function pbStop(resetPos){pbPause();if(resetPos!==false)pbPos=0;if(mode==='play')drawPlay()}
+function pbSeek(sec){let was=pbPlaying;pbPause();pbPos=Math.max(0,Math.min(pbDuration,sec));if(mode==='play')drawPlay();if(was)pbPlay()}
+$('playpause').onclick=()=>pbPlaying?pbPause():pbPlay();
+$('playstop').onclick=()=>pbStop(true);
+$('speed').oninput=e=>{let v=+e.target.value;$('speedv').textContent=v.toFixed(2)+'×';
+ if(pbPlaying){pbPos=pbCur();pbAnchorPos=pbPos;pbAnchorTime=performance.now();
+  // 速度改變：清掉已排程音符，從目前位置以新速度重排，避免新舊速度疊音
+  pbAllOff();pbSpeed=v;pbSched=pbNotes.findIndex(n=>n.end>pbPos);if(pbSched<0)pbSched=pbNotes.length;pbSchedule()}
+ pbSpeed=v;if(mode==='play')stat()};
+$('seek').addEventListener('pointerdown',()=>pbSeeking=true);
+$('seek').addEventListener('pointerup',()=>{pbSeeking=false;pbSeek($('seek').value/1000*pbDuration)});
+$('seek').addEventListener('change',()=>{if(!pbSeeking)pbSeek($('seek').value/1000*pbDuration)});
+
+
+try{if(!navigator.requestMIDIAccess){$('midi').textContent='連接 MIDI（此裝置不支援）';outStatus('此裝置不支援 Web MIDI（iPhone／iPad 無 Web MIDI），沒有假裝連上；預設瀏覽器合成出聲，點琴鍵或右上 ▶ DEMO 就有聲音。DEMO 中學生一按鍵，DEMO 聲音關掉、只留學生聲音（閃鍵引導繼續）。')}}catch(e){}
+try{buildKeys()}catch(e){}
+try{loadSample()}catch(e){try{notes=[60,62,64,65,67,69,71,72].map((note,i)=>({tick:i*480,note,ch:0}));idx=0;buildKeys();draw()}catch(e2){}}
+try{stat()}catch(e){}
+if($('stat').textContent.indexOf('載入中')>=0)$('stat').textContent='範例已載入，點琴鍵就能彈。';
+document.documentElement.classList.add('js-ok');if(window.__psBoot)clearTimeout(window.__psBoot);
+let _kr=keyRange().join('-'),_rzT=null;
+function relayout(){let k=keyRange().join('-');if(k!==_kr){_kr=k;buildKeys();if(vsOn){buildVKeys('keysL',true);buildVKeys('keysR',false)}}
+ if(vsOn)drawVS();else draw()}
+addEventListener('load',()=>requestAnimationFrame(()=>requestAnimationFrame(relayout)));
+addEventListener('pageshow',relayout);
+addEventListener('orientationchange',()=>setTimeout(relayout,120));
+if(window.visualViewport)visualViewport.addEventListener('resize',()=>{clearTimeout(_rzT);_rzT=setTimeout(relayout,80)});
+</script><script>
+if(document.documentElement.className.indexOf('js-ok')<0&&window.__psFallback)window.__psFallback();
+else{var _s=document.getElementById('stat');
+ if(_s&&_s.textContent.indexOf('載入中')>=0)_s.textContent='範例已載入，點琴鍵就能彈。'}
+</script></html>

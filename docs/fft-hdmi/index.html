@@ -1,0 +1,1508 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>FFT 展示 — HDMI 訊號頻譜特性 | JoeZ-Lab</title><style>body{margin:0;background:#10101a;font-family:"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif}nav{max-width:1080px;margin:0 auto;padding:14px 20px 0}nav a{color:#8be9fd;text-decoration:none}main{max-width:1080px;margin:0 auto;padding:0 20px 24px}</style></head><body><nav><a href="../">← 回 JoeZ-Lab 首頁</a></nav><main><div id="fft-widget-root">
+  <style>
+    #fft-widget-root {
+      --bg-main: #14141f;
+      --bg-panel: #1e1e2e;
+      --bg-card: #222233;
+      --bg-canvas: #161622;
+      --border-subtle: #383a59;
+      --accent-cyan: #8be9fd;
+      --accent-green: #50fa7b;
+      --accent-yellow: #f1fa8c;
+      --accent-pink: #ff79c6;
+      --accent-orange: #ffb86c;
+      --accent-purple: #bd93f9;
+      --text-main: #f8f8f2;
+      --text-muted: #a6accd;
+      --font-sans: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", -apple-system, BlinkMacSystemFont, sans-serif;
+      --font-mono: "JetBrains Mono", "Consolas", "Monaco", monospace;
+
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      line-height: 1.5;
+      overflow-x: hidden;
+      border-radius: 14px;
+      border: 1px solid var(--border-subtle);
+      margin: 20px 0;
+      box-sizing: border-box;
+    }
+
+    #fft-widget-root *,
+    #fft-widget-root *::before,
+    #fft-widget-root *::after {
+      box-sizing: border-box;
+    }
+
+    /* Header */
+    #fft-widget-root .fft-top-header {
+      background-color: var(--bg-panel);
+      border-bottom: 1px solid var(--border-subtle);
+      padding: 14px 20px;
+    }
+
+    #fft-widget-root .fft-header-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    #fft-widget-root .fft-brand-group {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    #fft-widget-root .fft-brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 8px;
+      background: rgba(139, 233, 253, 0.15);
+      border: 1px solid rgba(139, 233, 253, 0.4);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--accent-cyan);
+      font-family: var(--font-mono);
+      font-weight: 700;
+      font-size: 20px;
+      flex-shrink: 0;
+    }
+
+    #fft-widget-root .fft-brand-title {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: var(--text-main);
+      margin: 0;
+    }
+
+    #fft-widget-root .fft-brand-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin: 2px 0 0;
+    }
+
+    #fft-widget-root .fft-mono-cyan {
+      font-family: var(--font-mono);
+      color: var(--accent-cyan);
+    }
+
+    #fft-widget-root .fft-legend-pills {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      font-size: 12px;
+      background: rgba(20, 20, 31, 0.75);
+      padding: 6px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    #fft-widget-root .fft-legend-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-muted);
+    }
+
+    #fft-widget-root .fft-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    /* Quick Jump Navigation Bar */
+    #fft-widget-root .fft-quick-nav {
+      max-width: 1080px;
+      margin: 16px auto 0;
+      padding: 0 20px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    #fft-widget-root .fft-nav-chip {
+      background: var(--bg-card);
+      color: var(--text-muted);
+      border: 1px solid var(--border-subtle);
+      border-radius: 6px;
+      padding: 5px 10px;
+      font-size: 12px;
+      text-decoration: none;
+      transition: all 0.15s ease;
+    }
+
+    #fft-widget-root .fft-nav-chip:hover {
+      border-color: var(--accent-cyan);
+      color: var(--accent-cyan);
+      background: rgba(139, 233, 253, 0.08);
+    }
+
+    /* Main Vertical Stack Container (1 Column, Top-to-Bottom 9 Items) */
+    #fft-widget-root .fft-main-container {
+      max-width: 1080px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 28px;
+    }
+
+    /* Individual Concept Section Card */
+    #fft-widget-root .fft-concept-section {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
+      overflow: hidden;
+      scroll-margin-top: 24px;
+    }
+
+    #fft-widget-root .fft-section-header {
+      padding: 16px 20px;
+      background-color: var(--bg-panel);
+      border-bottom: 1px solid var(--border-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    #fft-widget-root .fft-section-title-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    #fft-widget-root .fft-code-badge {
+      padding: 2px 8px;
+      font-size: 12px;
+      font-family: var(--font-mono);
+      font-weight: 600;
+      border-radius: 5px;
+      background: rgba(139, 233, 253, 0.16);
+      color: var(--accent-cyan);
+      border: 1px solid rgba(139, 233, 253, 0.35);
+    }
+
+    #fft-widget-root .fft-section-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--accent-cyan);
+      margin: 0;
+    }
+
+    #fft-widget-root .fft-section-subtitle {
+      font-size: 13px;
+      color: var(--accent-green);
+      margin: 4px 0 0;
+    }
+
+    #fft-widget-root .fft-section-body {
+      padding: 18px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* Description Box */
+    #fft-widget-root .fft-desc-box {
+      background: rgba(20, 20, 31, 0.78);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 14px 16px;
+      font-size: 13.5px;
+      line-height: 1.65;
+    }
+
+    #fft-widget-root .fft-desc-core {
+      color: var(--text-main);
+      margin: 0 0 6px;
+    }
+
+    #fft-widget-root .fft-desc-code {
+      color: var(--text-muted);
+      margin: 0;
+    }
+
+    /* Controls Box */
+    #fft-widget-root .fft-controls-box {
+      background: rgba(20, 20, 31, 0.55);
+      border: 1px solid rgba(80, 250, 123, 0.4);
+      border-radius: 10px;
+      padding: 14px 16px;
+    }
+
+    #fft-widget-root .fft-controls-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 12px;
+      gap: 10px;
+    }
+
+    #fft-widget-root .fft-controls-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--accent-green);
+    }
+
+    #fft-widget-root .fft-reset-btn {
+      padding: 5px 12px;
+      font-size: 12px;
+      border-radius: 6px;
+      background: var(--bg-card);
+      color: var(--text-muted);
+      border: 1px solid var(--border-subtle);
+      cursor: pointer;
+      font-family: var(--font-sans);
+      transition: all 0.15s ease;
+    }
+
+    #fft-widget-root .fft-reset-btn:hover {
+      background: var(--border-subtle);
+      color: var(--text-main);
+    }
+
+    #fft-widget-root .fft-sliders-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 12px 20px;
+    }
+
+    #fft-widget-root .fft-slider-card {
+      background: rgba(34, 34, 51, 0.85);
+      border: 1px solid rgba(56, 58, 89, 0.8);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    #fft-widget-root .fft-slider-label-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+    }
+
+    #fft-widget-root .fft-slider-label {
+      color: var(--text-main);
+      font-weight: 500;
+    }
+
+    #fft-widget-root .fft-slider-val {
+      font-family: var(--font-mono);
+      font-weight: 700;
+      color: var(--accent-orange);
+      background: var(--bg-main);
+      padding: 2px 8px;
+      border-radius: 4px;
+      border: 1px solid var(--border-subtle);
+    }
+
+    #fft-widget-root .fft-slider-track-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    #fft-widget-root .fft-slider-bound {
+      font-size: 11px;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      width: 28px;
+    }
+
+    #fft-widget-root .fft-slider-bound.min {
+      text-align: right;
+    }
+
+    #fft-widget-root input[type="range"].fft-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      flex: 1;
+      background: var(--border-subtle);
+      height: 6px;
+      border-radius: 999px;
+      outline: none;
+      cursor: pointer;
+    }
+
+    #fft-widget-root input[type="range"].fft-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      border: 2px solid var(--bg-main);
+      cursor: pointer;
+      box-shadow: 0 0 8px rgba(80, 250, 123, 0.5);
+    }
+
+    #fft-widget-root input[type="range"].fft-slider::-moz-range-thumb {
+      width: 18px;
+      height: 18px;
+      border-radius: 50%;
+      background: var(--accent-green);
+      border: 2px solid var(--bg-main);
+      cursor: pointer;
+      box-shadow: 0 0 8px rgba(80, 250, 123, 0.5);
+    }
+
+    /* Plots Stack */
+    #fft-widget-root .fft-plots-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    #fft-widget-root .fft-plot-box {
+      background: var(--bg-canvas);
+      border: 1px solid var(--border-subtle);
+      border-radius: 10px;
+      padding: 12px;
+    }
+
+    #fft-widget-root .fft-plot-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+      padding: 0 4px;
+    }
+
+    #fft-widget-root .fft-plot-title {
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    #fft-widget-root .fft-plot-title.green {
+      color: var(--accent-green);
+    }
+
+    #fft-widget-root .fft-plot-legend {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      font-size: 11.5px;
+      font-family: var(--font-mono);
+    }
+
+    #fft-widget-root .fft-canvas-wrap {
+      width: 100%;
+      height: 155px;
+      position: relative;
+    }
+
+    #fft-widget-root .fft-canvas-wrap.tall {
+      height: 170px;
+    }
+
+    #fft-widget-root canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+      border-radius: 4px;
+    }
+
+    /* Footer */
+    #fft-widget-root .fft-footer {
+      border-top: 1px solid rgba(56, 58, 89, 0.6);
+      padding: 16px 20px;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 500;
+      color: #000000;
+      background: #e2e8f0;
+      margin-top: 16px;
+    }
+
+    @media (max-width: 640px) {
+      #fft-widget-root .fft-brand-title {
+        font-size: 15px;
+      }
+      #fft-widget-root .fft-section-header,
+      #fft-widget-root .fft-section-body {
+        padding: 14px;
+      }
+      #fft-widget-root .fft-canvas-wrap {
+        height: 135px;
+      }
+      #fft-widget-root .fft-canvas-wrap.tall {
+        height: 150px;
+      }
+    }
+  </style>
+
+  <!-- Header -->
+  <div class="fft-top-header">
+    <div class="fft-header-inner">
+      <div class="fft-brand-group">
+        <div class="fft-brand-icon">ℱ</div>
+        <div>
+          <h2 class="fft-brand-title">高速傅立葉轉換 (FFT) 十大核心概念互動展示板</h2>
+          <p class="fft-brand-sub">
+            演算法基準：<span class="fft-mono-cyan">N = 512</span> (Radix-2 Cooley-Tukey FFT) · 由上而下依序展示，直接拖拉各區滑桿即時重算
+          </p>
+        </div>
+      </div>
+
+      <div class="fft-legend-pills">
+        <span class="fft-legend-item">
+          <span class="fft-dot" style="background:#f8f8f2;"></span>時域實部
+        </span>
+        <span class="fft-legend-item">
+          <span class="fft-dot" style="background:#f1fa8c;"></span>頻譜強度
+        </span>
+        <span class="fft-legend-item">
+          <span class="fft-dot" style="background:#50fa7b;"></span>濾波通帶 / IFFT
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Quick Anchor Navigation -->
+  <nav id="fftQuickNav" class="fft-quick-nav" aria-label="章節快速跳轉"></nav>
+
+  <!-- Main Vertical 10-Item Container -->
+  <div id="fftListContainer" class="fft-main-container"></div>
+
+  <!-- Footer -->
+  <div class="fft-footer">
+    改編自 N88-BASIC 高速フーリエ変換教學系列 (FFT001 ~ FFT010) · FFT010 依 R. Lee Hill《Video Signal Analysis for EMI Control》(IEEE 1991) 與 Radu et al.《EMI Problems in Video Frame Buffers Design》(IEEE EMC 2003) 加入 Video Dot Clock 諧波、頻寬與濾波/共振分析 · 並依 Sreerama《Effects of skew on EMI for HDMI connectors and cables》(Intel, IEEE 2006) 加入 intra-pair skew 共模轉換 · 離線零依賴純前端即時運算與高解析 Canvas 繪圖
+  </div>
+
+  <script>
+    (function () {
+      const rootEl = document.getElementById("fft-widget-root");
+      if (!rootEl) return;
+
+      const N = 512;
+
+      const BIT_REV = new Uint16Array(N);
+      (function initBitReversal() {
+        const bits = Math.log2(N);
+        for (let i = 0; i < N; i++) {
+          let rev = 0;
+          let val = i;
+          for (let b = 0; b < bits; b++) {
+            rev = (rev << 1) | (val & 1);
+            val >>= 1;
+          }
+          BIT_REV[i] = rev;
+        }
+      })();
+
+      function transformFFT(re, im, inverse = false) {
+        for (let i = 0; i < N; i++) {
+          const j = BIT_REV[i];
+          if (i < j) {
+            const tmpRe = re[i];
+            re[i] = re[j];
+            re[j] = tmpRe;
+
+            const tmpIm = im[i];
+            im[i] = im[j];
+            im[j] = tmpIm;
+          }
+        }
+
+        const dir = inverse ? 1 : -1;
+        for (let size = 2; size <= N; size <<= 1) {
+          const halfSize = size >> 1;
+          const theta = (dir * 2 * Math.PI) / size;
+          const wStepRe = Math.cos(theta);
+          const wStepIm = Math.sin(theta);
+
+          for (let i = 0; i < N; i += size) {
+            let wRe = 1.0;
+            let wIm = 0.0;
+            for (let j = 0; j < halfSize; j++) {
+              const evenIdx = i + j;
+              const oddIdx = evenIdx + halfSize;
+
+              const oddRe = re[oddIdx];
+              const oddIm = im[oddIdx];
+
+              const tRe = wRe * oddRe - wIm * oddIm;
+              const tIm = wRe * oddIm + wIm * oddRe;
+
+              re[oddIdx] = re[evenIdx] - tRe;
+              im[oddIdx] = im[evenIdx] - tIm;
+              re[evenIdx] += tRe;
+              im[evenIdx] += tIm;
+
+              const nextWRe = wRe * wStepRe - wIm * wStepIm;
+              wIm = wRe * wStepIm + wIm * wStepRe;
+              wRe = nextWRe;
+            }
+          }
+        }
+
+        if (inverse) {
+          for (let i = 0; i < N; i++) {
+            re[i] /= N;
+            im[i] /= N;
+          }
+        }
+      }
+
+      function normalizeComplex(re, im) {
+        let maxMag = 0;
+        for (let i = 0; i < N; i++) {
+          const mag = Math.hypot(re[i], im[i]);
+          if (mag > maxMag) maxMag = mag;
+        }
+        if (maxMag > 1e-12) {
+          for (let i = 0; i < N; i++) {
+            re[i] /= maxMag;
+            im[i] /= maxMag;
+          }
+        }
+      }
+
+      function generateSeededNormal(length, seed = 42) {
+        const out = new Float64Array(length);
+        let s = seed >>> 0;
+        const nextRand = () => {
+          s = (s * 1664525 + 1013904223) >>> 0;
+          return (s + 0.5) / 4294967296;
+        };
+        for (let i = 0; i < length; i += 2) {
+          const u1 = nextRand();
+          const u2 = nextRand();
+          const r = Math.sqrt(-2.0 * Math.log(u1));
+          const theta = 2.0 * Math.PI * u2;
+          out[i] = r * Math.cos(theta);
+          if (i + 1 < length) out[i + 1] = r * Math.sin(theta);
+        }
+        return out;
+      }
+      const FIXED_GAUSSIAN_NOISE = generateSeededNormal(N, 42);
+
+      const CONCEPTS = [
+        {
+          id: 1,
+          code: "FFT001",
+          shortName: "1. 波形頻譜",
+          title: "1. 波形的頻譜 (Spectrum)",
+          subtitle: "正弦波疊加與頻率分解",
+          descCore: "【核心概念】任何複雜的週期性波形都可以分解為不同頻率的正弦波與餘弦波。",
+          descCode: "【程式對應】FFT001.TXT 將頻率為 f1 與 f2 的兩個正弦波相加（sin(16x) + sin(4x)），經過 FFT 後，在頻譜圖上會精準出現對應的兩個強度峰值，相位則反映各頻率分量的起始角度。",
+          params: [
+            { name: "freq1", label: "高頻分量 (f1)", min: 1, max: 64, default: 16, step: 1 },
+            { name: "freq2", label: "低頻分量 (f2)", min: 1, max: 32, default: 4, step: 1 },
+            { name: "amp2", label: "低頻振幅比例", min: 0.0, max: 2.0, default: 1.0, step: 0.1 },
+          ],
+          hasIfft: false,
+          isComplex: false,
+        },
+        {
+          id: 2,
+          code: "FFT002",
+          shortName: "2. 矩形與 Sinc",
+          title: "2. 矩形函數 → Sinc 函數",
+          subtitle: "時域方脈衝與頻域 Sinc 對偶性",
+          descCore: "【核心概念】時域中越窄的矩形脈衝（Rect），在頻域中展開的頻寬就越寬，呈現 sin(x)/x（Sinc 函數）波形。",
+          descCode: "【程式對應】FFT002.TXT 在陣列前後端建立對稱的矩形脈衝（寬度由參數 W 決定）。當你調寬脈衝時，頻譜主瓣會變窄；調窄脈衝時，頻譜則會變寬（測不準原理的體現）。",
+          params: [
+            { name: "width", label: "矩形半寬度 (W)", min: 1, max: 40, default: 8, step: 1 },
+          ],
+          hasIfft: false,
+          isComplex: false,
+        },
+        {
+          id: 3,
+          code: "FFT003",
+          shortName: "3. 正逆轉換 IFFT",
+          title: "3. 正逆轉換還原 (IFFT)",
+          subtitle: "IFFT(FFT(f(x))) = f(x)",
+          descCore: "【核心概念】傅立葉轉換是無損的可逆變換。將時域訊號轉為頻譜（強度與相位）後，只要保留完整頻譜資訊並執行逆向傅立葉轉換（IFFT），即可 100% 還原原始波形。",
+          descCode: "【程式對應】FFT003.TXT 示範了完整的「時域 → FFT 頻域 → IFFT 時域」流程，可加入雜訊測試還原一致性。",
+          params: [
+            { name: "freq1", label: "頻率 1", min: 2, max: 50, default: 16, step: 1 },
+            { name: "freq2", label: "頻率 2", min: 1, max: 30, default: 4, step: 1 },
+            { name: "noise", label: "加入雜訊強度", min: 0.0, max: 0.5, default: 0.0, step: 0.05 },
+          ],
+          hasIfft: true,
+          isComplex: false,
+        },
+        {
+          id: 4,
+          code: "FFT004",
+          shortName: "4. 高通濾波 HPF",
+          title: "4. 高通濾波器 (HPF)",
+          subtitle: "濾除低頻趨勢，保留高頻細節",
+          descCore: "【核心概念】高通濾波器會將低於截止頻率（HPFTH）的頻譜成分歸零，僅讓高頻成分通過。",
+          descCode: "【程式對應】FFT004.TXT 輸入「高頻(16) + 低頻(4)」的混合波，透過將低頻區間（綠色框外）設為 0，執行 IFFT 後即可把緩慢變化的低頻波濾除，只留下高頻震盪。",
+          params: [
+            { name: "cutoff", label: "高通截止頻率 (HPFTH)", min: 0, max: 30, default: 8, step: 1 },
+            { name: "freq_hi", label: "高頻訊號頻率", min: 10, max: 60, default: 16, step: 1 },
+            { name: "freq_lo", label: "低頻訊號頻率", min: 1, max: 15, default: 4, step: 1 },
+          ],
+          hasIfft: true,
+          isComplex: false,
+        },
+        {
+          id: 5,
+          code: "FFT005",
+          shortName: "5. 複數訊號 IQ",
+          title: "5. 複數函數訊號 (Complex)",
+          subtitle: "實部與虛部的非對稱頻譜",
+          descCore: "【核心概念】實數訊號的頻譜具有共軛對稱性（左右鏡像）；但複數訊號（包含實部 I 與虛部 Q）能區分正頻率與負頻率，因此頻譜不再左右對稱。",
+          descCode: "【程式對應】FFT005.TXT 設定 SIGNALTYPE=1，建立多頻率複數訊號並進行高通濾波，在通訊調變（IQ 訊號）與雷達處理中極為關鍵。",
+          params: [
+            { name: "cutoff", label: "高通截止頻率", min: 0, max: 40, default: 16, step: 1 },
+            { name: "imag_scale", label: "虛部 (Q) 強度比例", min: 0.0, max: 2.0, default: 1.0, step: 0.1 },
+          ],
+          hasIfft: true,
+          isComplex: true,
+        },
+        {
+          id: 6,
+          code: "FFT006",
+          shortName: "6. 方波與吉布斯",
+          title: "6. 矩形波與低通濾波",
+          subtitle: "奇次諧波疊加與吉布斯現象",
+          descCore: "【核心概念】方波由基頻與無窮多個奇次諧波（3f, 5f, 7f...）疊加而成，振幅以 1/n 遞減。",
+          descCode: "【程式對應】FFT006.TXT 對矩形波進行低通濾波（LPF）。當截止頻率調低時，高頻諧波被切除，方波邊緣會變圓滑，且在轉折處出現經典的「吉布斯振盪（Gibbs Phenomenon）」。",
+          params: [
+            { name: "cutoff", label: "低通截止頻率 (LPFTH)", min: 4, max: 128, default: 32, step: 2 },
+            { name: "period", label: "方波週期點數", min: 16, max: 128, default: 32, step: 8 },
+          ],
+          hasIfft: true,
+          isComplex: false,
+        },
+        {
+          id: 7,
+          code: "FFT007",
+          shortName: "7. 鋸齒波",
+          title: "7. 鋸齒波 (Sawtooth)",
+          subtitle: "包含所有整數倍諧波的波形",
+          descCore: "【核心概念】與方波不同，鋸齒波同時包含奇次與偶次諧波（1f, 2f, 3f, 4f...），頻譜峰值更為密集，振幅同樣以 1/n 速率衰減。",
+          descCode: "【程式對應】FFT007.TXT 產生週期性斜坡鋸齒波，調整低通濾波器（LPFTH）可觀察銳利垂直邊緣如何逐漸平滑化。",
+          params: [
+            { name: "cutoff", label: "低通截止頻率 (LPFTH)", min: 4, max: 128, default: 24, step: 2 },
+            { name: "period", label: "鋸齒波週期點數", min: 16, max: 128, default: 32, step: 8 },
+          ],
+          hasIfft: true,
+          isComplex: false,
+        },
+        {
+          id: 8,
+          code: "FFT008",
+          shortName: "8. 三角波",
+          title: "8. 三角波 (Triangle)",
+          subtitle: "高頻諧波以 1/n² 快速衰減",
+          descCore: "【核心概念】三角波同樣只含奇次諧波，但因為波形連續（沒有垂直跳變），其高頻能量以 1/n² 極快衰減。",
+          descCode: "【程式對應】FFT008.TXT 顯示三角波的頻譜幾乎集中在低頻處，因此即使低通濾波截止頻率設得很低，IFFT 還原後的波形依然非常接近原始三角波。",
+          params: [
+            { name: "cutoff", label: "低通截止頻率 (LPFTH)", min: 4, max: 128, default: 32, step: 2 },
+            { name: "period", label: "三角波週期點數", min: 16, max: 128, default: 64, step: 8 },
+          ],
+          hasIfft: true,
+          isComplex: false,
+        },
+        {
+          id: 9,
+          code: "FFT009",
+          shortName: "9. 梳狀函數",
+          title: "9. 梳狀函數 (Comb Function)",
+          subtitle: "脈衝序列與數位取樣定理基礎",
+          descCore: "【核心概念】時域中每隔固定間隔出現一次的脈衝序列（Dirac Comb），其傅立葉轉換在頻域中依然是一個梳狀函數，且兩者間距成反比！",
+          descCode: "【程式對應】FFT009.TXT 每隔 32 點設一個脈衝。調大脈衝間隔，頻譜的齒距就會變密；這是現代數位訊號處理（ADC 取樣定理）的核心數學基礎。",
+          params: [
+            { name: "spacing", label: "時域脈衝間隔", min: 8, max: 64, default: 32, step: 4 },
+            { name: "cutoff", label: "低通截止頻率 (LPFTH)", min: 16, max: 256, default: 72, step: 4 },
+          ],
+          hasIfft: true,
+          isComplex: false,
+        },
+        {
+          id: 10,
+          code: "FFT010",
+          shortName: "10. Video Dot Clock → HDMI EMI",
+          title: "10. Video Dot Clock → HDMI Cable EMI",
+          subtitle: "圖案生出諧波，線材讓它變 Fail",
+          descCore: "【核心概念】一條鏈：圖案 → 諧波 → 線材 → Fail。第一段（生出頻率）：視訊訊號不是連續正弦波，而是一個以 Pixel Clock F₀ 為節拍、每 s 個像素重複一次的方波圖案。依 Hill (1991) Eq. (1)：F(n) = F₀ × (n / s)，n = 1, 2, 3…。例如 1024×864@60 Hz 的 F₀ = 69.1968 MHz，1 on 1 off (s=2) 時 f(1) = 34.5984 MHz；H 字 (s=8) 時 f(1) = 8.6496 MHz。上升時間 t_r 決定頻寬：BW ≈ 0.35 / t_r，Radu et al. (2003) 的經驗是 Bw ≈ 0.9 × F₀，對應 t_r ≤ T₀/3。第二段（變成 Fail）：HDMI 1080p60 的 F₀ = 148.5 MHz，594 / 742 / 891 MHz 是它的 4、5、6 次諧波，742.5 MHz 同時是 TMDS 位元率 1.485 Gbps 的一半。諧波跑到線材上，線材有效長度 L 的 λ/2 共振在 f_half = 150/L MHz，L = 1.0 m 時峰值在 600 / 750 / 900 MHz，剛好罩住三個 Fail 頻率；再加上 Sreerama (Intel, 2006) 的 intra-pair skew：D+ 與 D- 的時間差 τ 把差動訊號轉成共模電流，共模轉換因子 |sin(π·f·τ)| 隨頻率上升而變大，τ 越大全部頻率都變強，GTEM 實測 0→300 ps 增加約 15 dB，151→80 ps 可改善約 6–10 dB。Skew 來源很小就能很大：長度差 10 ps = 2.1 mm，100 ps = 20.8 mm；3 m 線上 εr 只差 0.25% 就產生 18 ps。",
+          descCode: "【程式對應】同一節有兩張頻譜圖。上圖是 Video 頻譜（線性 FFT）：以 4 樣本/像素、128 像素/行為例，N=512，諧波 n 的 bin = 128n/s，對應頻率 f(n) = F₀·n/s；取樣率 Fs = 4F₀，Nyquist = 2F₀。Butterworth LPF 截止頻率轉成 bin = round(lpf_cutoff×128/F₀)，超過截止的 bin 在 IFFT 前歸零，時域波形邊緣變圓滑。下圖是 EMI 頻譜（Span 30–1000 MHz，log dB，0 dB = τ=0 時的最大值，-60 dB 為底）：每根諧波強度 = (1/n) × (上升時間衰減) × (弱 LPF 衰減) × (線材天線增益 G(f)，在 k·f_half 附近為峰值) × (skew 共模轉換 |sin(π·f·τ)|，加共模底噪) × (每根諧波的 seeded 雜訊因子，±noise dB，固定種子所以拖別的滑桿不會亂跳)。LPF 在共模路徑上只作弱衰減，因為共模是在接頭/線材端才產生的，濾波器擋不住它——這正是 594 MHz 還能 Fail 的原因。主調有三個：字符寬度 s（生出哪些諧波）、Cable 長度 L（共振峰位置）、Skew τ（共模強度與頻率斜率）。為什麼模擬看起來是遞減的？因為 (1/n) 方波諧波和上升時間衰減本來就是遞減的，真正的隨機差異來自三個會把後面的諧波抬起來的東西：每根諧波雜訊（±noise dB，現在最大 ±12 dB，一根 +12 dB、一根 -12 dB 就差 24 dB，足以反轉遞減）、Skew 共模 |sin(πfτ)|（隨頻率上升，891 MHz 比 594 MHz 強）、線材天線增益（撞上共振峰的諧波被放大，沒撞上的被壓低）。EMI 圖上有一條紅色 Limit 線（預設 -24 dB），超過它的諧波就是 Fail；拉動 Limit 滑桿可以把線上下移，看哪些諧波會 Fail。Power 雜訊與諧波不相關，所以用功率相加（不是振幅相加）：頂多把 base 雜訊底拉抬，不會生出新的諧波峰；預設 -60 dB 等於關閉，拉高才看得到 base 上升、峰與 base 的對比縮小。",
+          params: [
+            { name: "dot_clock", label: "Pixel Clock F₀ (MHz)", min: 25, max: 300, default: 148.5, step: 0.1 },
+            { name: "cell_width", label: "字符寬度 s (像素)", min: 2, max: 16, default: 2, step: 1 },
+            { name: "on_pixels", label: "亮像素數 (on pixels)", min: 1, max: 4, default: 1, step: 1 },
+            { name: "rise_frac", label: "上升時間 (× pixel time T₀)", min: 0.05, max: 1.0, default: 0.33, step: 0.05 },
+            { name: "lpf_cutoff", label: "Butterworth LPF 截止頻率 (MHz)", min: 50, max: 300, default: 240, step: 5 },
+            { name: "resonance", label: "共振頻率 (MHz, 例: 散熱片)", min: 500, max: 1000, default: 960, step: 10 },
+            { name: "cable_len", label: "HDMI 線材有效長度 L (m) ★主調", min: 0.5, max: 10.0, default: 1.0, step: 0.1 },
+            { name: "skew_ps", label: "Intra-pair Skew τ (ps) ★主調", min: 0, max: 300, default: 100, step: 10 },
+            { name: "noise_db", label: "每根諧波雜訊 (±dB, seeded) ★隨機強度", min: 0, max: 12, default: 3, step: 1 },
+            { name: "limit_db", label: "EMI Limit 線 (dB, 相對 τ=0 最大值)", min: -40, max: 0, default: -24, step: 2 },
+            { name: "power_floor_db", label: "Power 雜訊底 (dB, 只拉抬 base)", min: -60, max: -10, default: -60, step: 2 },
+          ],
+          hasIfft: true,
+          isComplex: false,
+        },
+      ];
+
+      function computeFFTData(conceptId, params) {
+        const inRe = new Float64Array(N);
+        const inIm = new Float64Array(N);
+        let passband = null;
+
+        if (conceptId === 1) {
+          const { freq1, freq2, amp2 } = params;
+          for (let i = 0; i < N; i++) {
+            inRe[i] = Math.sin((2 * Math.PI * freq1 * i) / N) + amp2 * Math.sin((2 * Math.PI * freq2 * i) / N);
+          }
+        } else if (conceptId === 2) {
+          const w = Math.round(params.width);
+          inRe[0] = 1.0;
+          for (let k = 1; k <= w; k++) {
+            if (k < N / 2) {
+              inRe[k] = 1.0;
+              inRe[N - k] = 1.0;
+            }
+          }
+        } else if (conceptId === 3) {
+          const { freq1, freq2, noise } = params;
+          for (let i = 0; i < N; i++) {
+            inRe[i] =
+              Math.sin((2 * Math.PI * freq1 * i) / N) +
+              Math.sin((2 * Math.PI * freq2 * i) / N) +
+              noise * FIXED_GAUSSIAN_NOISE[i];
+          }
+        } else if (conceptId === 4) {
+          const { freq_hi, freq_lo, cutoff } = params;
+          for (let i = 0; i < N; i++) {
+            inRe[i] = Math.sin((2 * Math.PI * freq_hi * i) / N) + Math.sin((2 * Math.PI * freq_lo * i) / N);
+          }
+          passband = { type: "HPF", cutoff: Math.round(cutoff) };
+        } else if (conceptId === 5) {
+          const { cutoff, imag_scale } = params;
+          for (let i = 0; i < N; i++) {
+            inRe[i] =
+              Math.sin((2 * Math.PI * 32 * i) / N) +
+              2 * Math.sin((2 * Math.PI * 4 * i) / N) +
+              Math.sin((2 * Math.PI * 8 * i) / N);
+            inIm[i] =
+              imag_scale *
+              (Math.sin((2 * Math.PI * 32 * i) / N + Math.PI / 2) +
+                Math.sin((2 * Math.PI * 8 * i) / N + Math.PI / 2));
+          }
+          passband = { type: "HPF", cutoff: Math.round(cutoff) };
+        } else if (conceptId === 6) {
+          const period = Math.round(params.period);
+          const cutoff = Math.round(params.cutoff);
+          const half = Math.floor(period / 2);
+          for (let i = 0; i < N; i++) {
+            inRe[i] = (i % period) < half ? 1.0 : -1.0;
+          }
+          passband = { type: "LPF", cutoff };
+        } else if (conceptId === 7) {
+          const period = Math.round(params.period);
+          const cutoff = Math.round(params.cutoff);
+          for (let i = 0; i < N; i++) {
+            inRe[i] = (i % period) / (period / 2.0) - 1.0;
+          }
+          passband = { type: "LPF", cutoff };
+        } else if (conceptId === 8) {
+          const period = Math.round(params.period);
+          const cutoff = Math.round(params.cutoff);
+          const half = Math.floor(period / 2);
+          for (let i = 0; i < N; i++) {
+            const block = Math.floor(i / half) % 2;
+            const modVal = i % half;
+            inRe[i] =
+              block === 0
+                ? modVal / (half / 2.0) - 1.0
+                : (half - 1 - modVal) / (half / 2.0) - 1.0;
+          }
+          passband = { type: "LPF", cutoff };
+        } else if (conceptId === 9) {
+          const spacing = Math.round(params.spacing);
+          const cutoff = Math.round(params.cutoff);
+          for (let i = 0; i < N; i++) {
+            inRe[i] = i % spacing === 0 ? 1.0 : 0.0;
+          }
+          passband = { type: "LPF", cutoff };
+        } else if (conceptId === 10) {
+          // FFT010: Video Dot Clock. 4 samples/pixel, 128 pixels per line.
+          // Pattern repeats every s pixels: on_pixels bright, rest dark.
+          // Trapezoidal edges: rise/fall = rise_frac * T0 (in pixel units).
+          const F0 = params.dot_clock; // MHz, used for the readout/markers only
+          const sCell = Math.max(2, Math.round(params.cell_width));
+          const onPix = Math.min(Math.max(1, Math.round(params.on_pixels)), sCell - 1);
+          const rise = Math.max(0.05, params.rise_frac);
+          const SPP = 4; // samples per pixel
+          for (let i = 0; i < N; i++) {
+            const pixPos = i / SPP; // position in pixel units
+            const local = pixPos % sCell; // 0 .. sCell
+            let v;
+            if (local < rise) {
+              v = local / rise; // rising edge 0 -> 1
+            } else if (local < onPix) {
+              v = 1.0;
+            } else if (local < onPix + rise) {
+              v = 1.0 - (local - onPix) / rise; // falling edge 1 -> 0
+            } else {
+              v = 0.0;
+            }
+            inRe[i] = v * 2 - 1; // map 0..1 to -1..1, like the other square-wave examples
+          }
+          // AC-coupled view (like a spectrum analyser): remove the DC / black-level
+          // mean so the discrete harmonics, not the DC spike at bin 0, set the scale.
+          let mean10 = 0;
+          for (let i = 0; i < N; i++) mean10 += inRe[i];
+          mean10 /= N;
+          for (let i = 0; i < N; i++) inRe[i] -= mean10;
+          // LPF (Radu 2003, 5th-order Butterworth): cutoff in MHz -> FFT bin.
+          // Fs = 4 samples/pixel * F0, so bin k = k * F0 / 128 MHz.
+          const lpfBin = Math.max(4, Math.min(256, Math.round(params.lpf_cutoff * 128 / F0)));
+          passband = { type: "LPF", cutoff: lpfBin };
+        }
+
+        normalizeComplex(inRe, inIm);
+
+        const specRe = new Float64Array(inRe);
+        const specIm = new Float64Array(inIm);
+        transformFFT(specRe, specIm, false);
+
+        const specNormRe = new Float64Array(specRe);
+        const specNormIm = new Float64Array(specIm);
+        normalizeComplex(specNormRe, specNormIm);
+
+        const intensity = new Float64Array(N);
+        const phase = new Float64Array(N);
+        for (let i = 0; i < N; i++) {
+          intensity[i] = specNormRe[i] * specNormRe[i] + specNormIm[i] * specNormIm[i];
+          phase[i] = Math.atan2(specNormIm[i], specNormRe[i]);
+        }
+
+        let emiIntensity = null;
+        if (conceptId === 10) {
+          // Merged EMI spectrum, Span 30-1000 MHz (bin k -> 30 + k*970/N MHz).
+          // Harmonic amplitude ~ 1/n, rolled off by rise time and by a 5th-order
+          // Butterworth LPF, then multiplied by the cable antenna gain G(f),
+          // peaked at half-wave resonances k*f_half, f_half = c/(2L) = 150/L MHz.
+          const F0_11 = params.dot_clock;
+          const fq11 = 150 / params.cable_len;
+          const bw11 = (0.35 * F0_11) / Math.max(0.05, params.rise_frac);
+          const cmFloor11 = 0.1; // -20 dB fixed floor (cm_level slider removed in the merge)
+          const tau11 = (params.skew_ps || 0) * 1e-12; // seconds
+          const noiseDb11 = params.noise_db || 0;
+          const fcut11 = params.lpf_cutoff;
+          // seeded per-harmonic noise: deterministic hash of n, so it does not jump when other sliders move
+          const noiseFactor11 = (n) => {
+            if (noiseDb11 <= 0) return 1;
+            const x = Math.sin(n * 12.9898) * 43758.5453;
+            const frac = x - Math.floor(x); // 0..1
+            return Math.pow(10, ((frac * 2 - 1) * noiseDb11) / 20);
+          };
+          // FFT011 display is LOG scale (dB, like a spectrum analyser):
+          // display = clamp((20*log10(v / v_ref) + 60) / 60, 0, 1),
+          // v_ref = max v at tau = 0. A linear scale cannot show both the
+          // 148 MHz fundamental and the 891 MHz harmonic (60 dB apart).
+          // Amplitude (not power) model, per harmonic:
+          //   amp = (1/n) * rise-time roll-off * weak LPF roll-off
+          // LPF is upstream of the connector/cable CM source, so it only
+          // weakly attenuates CM harmonics; the strong (f/fcut)^10 form
+          // would wrongly kill every harmonic above 300 MHz.
+          const calcV11 = (tauUse, useNoise = true) => {
+            const arr = new Float64Array(N);
+            for (let k = 0; k < N; k++) {
+              const fMHz = 30 + (k * 970) / N;
+              const kk11 = Math.round(fMHz / fq11);
+              const dd11 = Math.abs(fMHz - kk11 * fq11) / fq11;
+              const gain = 0.2 + 0.8 * Math.exp(-(dd11 * dd11) / (2 * 0.12 * 0.12));
+              let v = 0.001 * gain;
+              for (let n = 1; n <= 12; n++) {
+                const fn = F0_11 * n;
+                if (fn > 1000) break;
+                const cm11 = Math.sqrt(cmFloor11 * cmFloor11 + Math.pow(Math.abs(Math.sin(Math.PI * fn * 1e6 * tauUse)), 2));
+                const amp = (1 / n) * (1 / Math.sqrt(1 + Math.pow(fn / bw11, 2))) * (1 / Math.sqrt(1 + Math.pow(fn / (3 * fcut11), 4)));
+                const df = fMHz - fn;
+                v += cm11 * amp * gain * (useNoise ? noiseFactor11(n) : 1) * Math.exp(-(df * df) / (2 * 6 * 6));
+              }
+              arr[k] = v;
+            }
+            return arr;
+          };
+          const vRef11 = calcV11(0, false); // reference without noise, so raising noise does not move the 0 dB line
+          let refMax11 = 0;
+          for (let k = 0; k < N; k++) if (vRef11[k] > refMax11) refMax11 = vRef11[k];
+          const vNow11 = calcV11(tau11);
+          // Power-supply noise: uncorrelated with the harmonics, so powers add,
+          // not amplitudes. It only lifts the base (noise floor); it creates no
+          // new harmonic peaks. Default -60 dB = effectively off.
+          const powerFloorDb11 = params.power_floor_db ?? -60;
+          const powerFloorAmp11 = refMax11 * Math.pow(10, powerFloorDb11 / 20);
+          emiIntensity = new Float64Array(N);
+          for (let k = 0; k < N; k++) {
+            const vTot11 = Math.sqrt(vNow11[k] * vNow11[k] + powerFloorAmp11 * powerFloorAmp11);
+            const db11 = 20 * Math.log10(Math.max(vTot11, 1e-9) / Math.max(refMax11, 1e-9));
+            emiIntensity[k] = Math.min(1, Math.max(0, (db11 + 60) / 60));
+          }
+        }
+
+        const filtRe = new Float64Array(specRe);
+        const filtIm = new Float64Array(specIm);
+
+        if (passband) {
+          const { type, cutoff } = passband;
+          if (type === "HPF") {
+            filtRe[0] = 0;
+            filtIm[0] = 0;
+            for (let k = 1; k <= cutoff; k++) {
+              if (k < N) {
+                filtRe[k] = 0;
+                filtIm[k] = 0;
+              }
+              if (N - k >= 0 && N - k < N) {
+                filtRe[N - k] = 0;
+                filtIm[N - k] = 0;
+              }
+            }
+          } else if (type === "LPF") {
+            for (let k = cutoff; k <= N - cutoff; k++) {
+              if (k >= 0 && k < N) {
+                filtRe[k] = 0;
+                filtIm[k] = 0;
+              }
+            }
+          }
+        }
+
+        transformFFT(filtRe, filtIm, true);
+        normalizeComplex(filtRe, filtIm);
+
+        return {
+          inRe,
+          inIm,
+          intensity,
+          phase,
+          passband,
+          emiIntensity,
+          ifftRe: filtRe,
+          ifftIm: filtIm,
+        };
+      }
+
+      function prepareHiDPICanvas(canvas) {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = window.devicePixelRatio || 1;
+        const w = Math.max(10, Math.floor(rect.width));
+        const h = Math.max(10, Math.floor(rect.height));
+        if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+          canvas.width = Math.floor(w * dpr);
+          canvas.height = Math.floor(h * dpr);
+        }
+        const ctx = canvas.getContext("2d");
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        return { ctx, w, h };
+      }
+
+      function drawGridLines(ctx, w, h, isBipolar = true) {
+        ctx.fillStyle = "#161622";
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.strokeStyle = "#25263a";
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 3]);
+
+        for (let s = 64; s < N; s += 64) {
+          const x = (s / N) * w;
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, h);
+          ctx.stroke();
+        }
+
+        ctx.beginPath();
+        ctx.moveTo(0, h / 2);
+        ctx.lineTo(w, h / 2);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = "#7982a9";
+        ctx.font = '10px Consolas, Monaco, monospace';
+        if (isBipolar) {
+          ctx.fillText("+1.0", 4, 11);
+          ctx.fillText(" 0.0", 4, h / 2 - 3);
+          ctx.fillText("-1.0", 4, h - 4);
+        } else {
+          ctx.fillText("1.0", 4, 11);
+          ctx.fillText("0.0", 4, h - 4);
+          ctx.fillStyle = "rgba(139, 233, 253, 0.75)";
+          ctx.fillText("+π", w - 18, 11);
+          ctx.fillText("-π", w - 18, h - 4);
+        }
+      }
+
+      function drawSignalCurve(ctx, w, h, data, color, lineWidth = 1.6, alpha = 1.0) {
+        ctx.save();
+        ctx.globalAlpha = alpha;
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lineWidth;
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        const padY = h * 0.1;
+        const usableH = h - padY * 2;
+        for (let i = 0; i < N; i++) {
+          const x = (i / (N - 1)) * w;
+          const y = padY + ((1 - data[i]) / 2) * usableH;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawPassbandShading(ctx, w, h, passband) {
+        if (!passband) return;
+        const { type, cutoff } = passband;
+        ctx.save();
+        ctx.fillStyle = "rgba(80, 250, 123, 0.16)";
+        ctx.strokeStyle = "rgba(80, 250, 123, 0.45)";
+        ctx.lineWidth = 1;
+
+        if (type === "HPF") {
+          const x1 = (cutoff / N) * w;
+          const x2 = ((N - cutoff) / N) * w;
+          if (x2 > x1) {
+            ctx.fillRect(x1, 0, x2 - x1, h);
+            ctx.strokeRect(x1, 0.5, x2 - x1, h - 1);
+          }
+        } else if (type === "LPF") {
+          const wBand = (cutoff / N) * w;
+          ctx.fillRect(0, 0, wBand, h);
+          ctx.strokeRect(0.5, 0.5, wBand, h - 1);
+
+          ctx.fillRect(w - wBand, 0, wBand, h);
+          ctx.strokeRect(w - wBand, 0.5, wBand - 0.5, h - 1);
+        }
+        ctx.restore();
+      }
+
+      function drawSpectrumCanvas(ctx, w, h, intensity, phase, passband, markers) {
+        drawGridLines(ctx, w, h, false);
+        drawPassbandShading(ctx, w, h, passband);
+        if (markers) {
+          // FFT010: harmonic markers (yellow) + resonance marker (pink)
+          ctx.save();
+          ctx.font = '10px Consolas, Monaco, monospace';
+          (markers.harmonics || []).forEach((m) => {
+            const x = (m.bin / (N - 1)) * w;
+            ctx.strokeStyle = "rgba(241, 250, 140, 0.65)";
+            ctx.setLineDash([4, 3]);
+            ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+            ctx.setLineDash([]);
+            ctx.fillStyle = "#f1fa8c";
+            ctx.fillText(m.label, Math.min(x + 3, w - 62), 12);
+          });
+          if (markers.resonance) {
+            const x = (markers.resonance.bin / (N - 1)) * w;
+            if (x >= 0 && x <= w) {
+              ctx.strokeStyle = "rgba(255, 121, 198, 0.9)";
+              ctx.lineWidth = 1.5;
+              ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke();
+              ctx.fillStyle = "#ff79c6";
+              ctx.fillText(markers.resonance.label, Math.max(2, Math.min(x + 3, w - 92)), 24);
+            }
+          }
+          ctx.restore();
+        }
+
+        if (markers && markers.limit) {
+          const padY0 = h * 0.08;
+          const usableH0 = h - padY0 * 2;
+          const yLim = padY0 + (1 - markers.limit.value) * usableH0;
+          ctx.save();
+          ctx.strokeStyle = "rgba(255, 85, 85, 0.9)";
+          ctx.lineWidth = 1.5;
+          ctx.setLineDash([6, 4]);
+          ctx.beginPath(); ctx.moveTo(0, yLim); ctx.lineTo(w, yLim); ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = "#ff5555";
+          ctx.font = '10px Consolas, Monaco, monospace';
+          ctx.fillText(markers.limit.label, 4, Math.max(10, yLim - 4));
+          ctx.restore();
+        }
+
+        const padY = h * 0.08;
+        const usableH = h - padY * 2;
+
+        ctx.save();
+        ctx.strokeStyle = "rgba(139, 233, 253, 0.5)";
+        ctx.lineWidth = 0.9;
+        ctx.beginPath();
+        for (let i = 0; i < N; i++) {
+          const x = (i / (N - 1)) * w;
+          const normP = (phase[i] + Math.PI) / (2 * Math.PI);
+          const y = padY + (1 - normP) * usableH;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+
+        ctx.save();
+        ctx.strokeStyle = "#f1fa8c";
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        for (let i = 0; i < N; i++) {
+          const x = (i / (N - 1)) * w;
+          const y = padY + (1 - intensity[i]) * usableH;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      const quickNav = rootEl.querySelector("#fftQuickNav");
+      const listContainer = rootEl.querySelector("#fftListContainer");
+      const sectionControllers = [];
+
+      function initVerticalList() {
+        quickNav.innerHTML = "";
+        listContainer.innerHTML = "";
+        sectionControllers.length = 0;
+
+        CONCEPTS.forEach((concept) => {
+          const navLink = document.createElement("a");
+          navLink.href = `#fft-concept-${concept.id}`;
+          navLink.className = "fft-nav-chip";
+          navLink.textContent = concept.shortName;
+          quickNav.appendChild(navLink);
+
+          const stateParams = {};
+          concept.params.forEach((p) => {
+            stateParams[p.name] = p.default;
+          });
+
+          const section = document.createElement("article");
+          section.id = `fft-concept-${concept.id}`;
+          section.className = "fft-concept-section";
+
+          const plot0TitleText = concept.isComplex ? "輸入訊號 (COMPLEX SIGNAL)" : "輸入訊號 (REAL SIGNAL)";
+          const plot0LegendHTML = concept.isComplex
+            ? `<span style="color:#f8f8f2;">― 實部 Re(x)</span><span style="color:#ff79c6;">― 虛部 Im(x)</span>`
+            : `<span style="color:#f8f8f2;">― 實部 Re(x)</span>`;
+
+          const plot2LegendHTML = concept.isComplex
+            ? `<span style="color:#50fa7b;">― 還原實部 Re</span><span style="color:#ffb86c;">― 還原虛部 Im</span>`
+            : `<span style="color:#50fa7b;">― 還原波形 Re(IFFT)</span>`;
+
+          const hasPassband = [4, 5, 6, 7, 8, 9, 10].includes(concept.id);
+
+          section.innerHTML = `
+            <div class="fft-section-header">
+              <div>
+                <div class="fft-section-title-row">
+                  <span class="fft-code-badge">${concept.code}</span>
+                  <h3 class="fft-section-title">${concept.title}</h3>
+                </div>
+                <p class="fft-section-subtitle">${concept.subtitle}</p>
+              </div>
+            </div>
+
+            <div class="fft-section-body">
+              <div class="fft-desc-box">
+                <p class="fft-desc-core">${concept.descCore}</p>
+                <p class="fft-desc-code">${concept.descCode}</p>
+              </div>
+
+              <div class="fft-controls-box">
+                <div class="fft-controls-header">
+                  <span class="fft-controls-title">互動參數調整（拖動滑桿即時重算 FFT）</span>
+                  <button type="button" class="fft-reset-btn">重設預設值</button>
+                </div>
+                <div class="fft-sliders-grid"></div>
+                ${concept.id === 10 ? `
+                <div class="fft-presets" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center;">
+                  <span style="font-size:12px;color:var(--text-muted);">一鍵 Preset：</span>
+                  <button type="button" class="fft-reset-btn fft-preset-btn" data-preset="hdmi1080_1on1">HDMI 1080p60 · 1 on 1 off (F₀=148.5, s=2)</button>
+                  <button type="button" class="fft-reset-btn fft-preset-btn" data-preset="hdmi1080_h">HDMI 1080p60 · H 字 (F₀=148.5, s=8)</button>
+                  <button type="button" class="fft-reset-btn fft-preset-btn" data-preset="hill1024">Hill 1024×864@60 (F₀=69.2, s=8)</button>
+                  <button type="button" class="fft-reset-btn fft-preset-btn" data-preset="radu1920">Radu 1920×1200@75 (F₀=239.6, s=2)</button>
+                  <button type="button" class="fft-reset-btn fft-preset-btn" data-preset="hdmi_cable1m">HDMI 線材 L=1.0 m (F₀=148.5)</button>
+                  <button type="button" class="fft-reset-btn fft-preset-btn" data-preset="hdmi_cable2m">HDMI 線材 L=2.0 m (F₀=148.5)</button>
+                  <button type="button" class="fft-reset-btn fft-preset-btn" data-preset="skew80">Skew 80 ps（新 spec）</button>
+                  <button type="button" class="fft-reset-btn fft-preset-btn" data-preset="skew151">Skew 151 ps（舊 spec）</button>
+                  <button type="button" class="fft-reset-btn fft-preset-btn" data-preset="skew300">Skew 300 ps（最壞）</button>
+                </div>` : ""}
+              </div>
+
+              <div class="fft-plots-stack">
+                <div class="fft-plot-box">
+                  <div class="fft-plot-header">
+                    <span class="fft-plot-title">${plot0TitleText}</span>
+                    <div class="fft-plot-legend">${plot0LegendHTML}</div>
+                  </div>
+                  <div class="fft-canvas-wrap">
+                    <canvas class="fft-canvas-in"></canvas>
+                  </div>
+                </div>
+
+                <div class="fft-plot-box">
+                  <div class="fft-plot-header">
+                    <span class="fft-plot-title">FFT 頻譜分析 (SPECTRUM)</span>
+                    <div class="fft-plot-legend">
+                      <span style="color:#f1fa8c;">― 強度 Intensity (0~1)</span>
+                      <span style="color:rgba(139,233,253,0.85);">― 相位 Phase (-π~π)</span>
+                      ${hasPassband ? `<span style="color:#50fa7b;">■ 濾波通帶 PASSBAND</span>` : ""}
+                    </div>
+                  </div>
+                  <div class="fft-canvas-wrap tall">
+                    <canvas class="fft-canvas-spec"></canvas>
+                  </div>
+                </div>
+
+                ${concept.id === 10 ? `
+                <div class="fft-plot-box" style="border-color: rgba(255, 121, 198, 0.45);">
+                  <div class="fft-plot-header">
+                    <span class="fft-plot-title" style="color:#ff79c6;">EMI 頻譜 — Span 30–1000 MHz (log dB)</span>
+                    <div class="fft-plot-legend">
+                      <span style="color:#f1fa8c;">― 諧波 × 線材天線 × Skew 共模</span>
+                      <span style="color:#ff79c6;">― 線材共振峰</span>
+                    </div>
+                  </div>
+                  <div class="fft-canvas-wrap tall">
+                    <canvas class="fft-canvas-emi"></canvas>
+                  </div>
+                </div>` : ""}
+
+                ${
+                  concept.hasIfft
+                    ? `
+                <div class="fft-plot-box">
+                  <div class="fft-plot-header">
+                    <span class="fft-plot-title green">IFFT 逆轉換還原波形 (濾波後結果)</span>
+                    <div class="fft-plot-legend">${plot2LegendHTML}</div>
+                  </div>
+                  <div class="fft-canvas-wrap">
+                    <canvas class="fft-canvas-ifft"></canvas>
+                  </div>
+                </div>`
+                    : ""
+                }
+              </div>
+              ${concept.id === 10 ? `
+              <div class="fft-plot-box" style="border-color: rgba(255, 121, 198, 0.45);">
+                <div class="fft-plot-header">
+                  <span class="fft-plot-title" style="color:#ff79c6;">Video 諧波 + HDMI EMI Fail 讀數</span>
+                  <div class="fft-plot-legend"><span style="color:#f1fa8c;">― 諧波 f(n)</span><span style="color:#ff79c6;">― 共振線</span><span style="color:#50fa7b;">■ LPF 通帶</span></div>
+                </div>
+                <div class="fft-harmonics-list" style="font-family: var(--font-mono); font-size: 12.5px; line-height: 1.8; color: var(--text-main); padding: 4px;"></div>
+              </div>` : ""}
+            </div>
+          `;
+
+          listContainer.appendChild(section);
+
+          const slidersGrid = section.querySelector(".fft-sliders-grid");
+          const resetBtn = section.querySelector(".fft-reset-btn");
+          const canvasIn = section.querySelector(".fft-canvas-in");
+          const canvasSpec = section.querySelector(".fft-canvas-spec");
+          const canvasEmi = section.querySelector(".fft-canvas-emi");
+          const canvasIfft = section.querySelector(".fft-canvas-ifft");
+
+          function renderSectionCanvases() {
+            const res = computeFFTData(concept.id, stateParams);
+            let markers = null;
+            let emiMarkers = null;
+            if (concept.id === 10) {
+              const F0 = stateParams.dot_clock;
+              const sCell = Math.max(2, Math.round(stateParams.cell_width));
+              const rise = Math.max(0.05, stateParams.rise_frac);
+              const tPixelNs = 1000 / F0; // T0 in ns (F0 in MHz)
+              const bwMHz = (0.35 * F0) / rise; // BW ~ 0.35 / t_rise, t_rise = rise * T0
+              const bwRuleMHz = 0.9 * F0; // Radu optimum Bw ~ 0.9 * f_clk
+              const harm = [1, 2, 3, 4, 5].map((n) => ({ n, f: (F0 * n) / sCell, bin: (128 * n) / sCell }));
+              markers = {
+                harmonics: harm.map((h) => ({ bin: h.bin, label: "f" + h.n + "=" + h.f.toFixed(1) })),
+                resonance: { bin: (stateParams.resonance * 128) / F0, label: "共振 " + stateParams.resonance + " MHz" },
+              };
+              const box = section.querySelector(".fft-harmonics-list");
+              if (box) {
+                const nearest = harm.reduce((a, b) => (Math.abs(b.f - stateParams.resonance) < Math.abs(a.f - stateParams.resonance) ? b : a));
+                const hit = Math.abs(nearest.f - stateParams.resonance) < 0.08 * stateParams.resonance;
+                box.innerHTML =
+                  "F₀ = " + F0.toFixed(1) + " MHz · T₀ = " + tPixelNs.toFixed(2) + " ns · s = " + sCell + " · t_rise = " + rise.toFixed(2) + "×T₀ = " + (rise * tPixelNs).toFixed(2) + " ns<br>" +
+                  harm.map((h) => "f(" + h.n + ") = " + h.f.toFixed(1) + " MHz").join(" &nbsp;·&nbsp; ") + "<br>" +
+                  "BW ≈ 0.35/t_rise = " + bwMHz.toFixed(0) + " MHz · Radu 最佳 Bw ≈ 0.9×F₀ = " + bwRuleMHz.toFixed(0) + " MHz · LPF 截止 " + stateParams.lpf_cutoff + " MHz<br>" +
+                  (hit
+                    ? "⚠ f(" + nearest.n + ") = " + nearest.f.toFixed(1) + " MHz 接近共振線 " + stateParams.resonance + " MHz — 參考 Radu Fig.2：把 F₀ 移開（如 240→235→230 MHz），諧波移到 940 / 920 MHz 避開。"
+                    : "✓ 最近諧波 f(" + nearest.n + ") = " + nearest.f.toFixed(1) + " MHz，離共振線 " + stateParams.resonance + " MHz 有 " + Math.abs(nearest.f - stateParams.resonance).toFixed(0) + " MHz 距離。");
+              // --- merged EMI readout (was FFT011) ---
+              const L = stateParams.cable_len;
+              const fq = 150 / L;
+              const resPeaks = [];
+              for (let k = 1; k <= 12; k++) { const f = k * fq; if (f > 1000) break; resPeaks.push(f); }
+              const failFreqs = [594, 742.5, 891];
+              const tauPs = stateParams.skew_ps || 0;
+              const cmAt = (f) => Math.abs(Math.sin(Math.PI * f * 1e6 * tauPs * 1e-12)).toFixed(3);
+              const limitVal = ((stateParams.limit_db ?? -24) + 60) / 60;
+              const emiRows = failFreqs.map((f) => {
+                const n = f / F0;
+                const lamCm = (29979 / f).toFixed(1);
+                const nearestRes = resPeaks.reduce((a, b) => (Math.abs(b - f) < Math.abs(a - f) ? b : a));
+                const dRes = Math.abs(f - nearestRes);
+                const binF = Math.round(((f - 30) * 512) / 970);
+                const dispF = res.emiIntensity ? res.emiIntensity[Math.max(0, Math.min(511, binF))] : 0;
+                const dbF = (dispF * 60 - 60).toFixed(0);
+                const isFail = dispF > limitVal;
+                return f.toFixed(1) + " MHz = " + n.toFixed(2) + "×F₀ · λ=" + lamCm + " cm · 最近共振峰 " + nearestRes.toFixed(0) + " MHz（差 " + dRes.toFixed(0) + " MHz）· 強度 " + dbF + " dB " + (isFail ? "⚠ 超過 Limit → Fail" : "✓ 低於 Limit");
+              }).join("<br>");
+              box.innerHTML += "<br>EMI Span 30–1000 MHz · TMDS 位元率 = " + (10 * F0).toFixed(0) + " Mbps · 742.5 MHz 也是 TMDS /2（1010 交替 Nyquist）<br>" +
+                "Skew τ = " + tauPs + " ps · 等效長度差 ΔL ≈ " + (0.208 * tauPs).toFixed(1) + " mm · 3 m 線 εr 差 ≈ " + (tauPs / 72).toFixed(2) + "% · 共模 |sin(πfτ)|：594 MHz=" + cmAt(594) + "，742 MHz=" + cmAt(742.5) + "，891 MHz=" + cmAt(891) + "<br>" +
+                "Power 雜訊底 = " + (stateParams.power_floor_db ?? -60) + " dB（只拉抬 base，不生新諧波；峰高出 base 的對比縮小）<br>" +
+                "線材有效長度 L = " + L.toFixed(1) + " m · λ/2 共振間距 f_half = 150/L = " + fq.toFixed(1) + " MHz · 共振峰 = " + resPeaks.map((x) => x.toFixed(0)).join(" / ") + " MHz<br>" +
+                emiRows;
+              emiMarkers = {
+                harmonics: [4, 5, 6].map((n) => ({ bin: ((F0 * n - 30) * 512) / 970, label: "n" + n + "=" + (F0 * n).toFixed(0) })),
+                resonance: { bin: ((resPeaks[0] - 30) * 512) / 970, label: "線材共振 " + fq.toFixed(0) + " MHz 間距" },
+                limit: { value: limitVal, label: "Limit " + (stateParams.limit_db ?? -24) + " dB" },
+              };
+              }
+            }
+
+            const c0 = prepareHiDPICanvas(canvasIn);
+            drawGridLines(c0.ctx, c0.w, c0.h, true);
+            drawSignalCurve(c0.ctx, c0.w, c0.h, res.inRe, "#f8f8f2", 1.6, 1.0);
+            if (concept.isComplex) {
+              drawSignalCurve(c0.ctx, c0.w, c0.h, res.inIm, "#ff79c6", 1.3, 0.85);
+            }
+
+            const c1 = prepareHiDPICanvas(canvasSpec);
+            drawSpectrumCanvas(c1.ctx, c1.w, c1.h, res.intensity, res.phase, res.passband, markers);
+
+            if (concept.id === 10 && canvasEmi && res.emiIntensity) {
+              const ce = prepareHiDPICanvas(canvasEmi);
+              drawSpectrumCanvas(ce.ctx, ce.w, ce.h, res.emiIntensity, new Float64Array(N), null, emiMarkers);
+            }
+
+            if (concept.hasIfft && canvasIfft) {
+              const c2 = prepareHiDPICanvas(canvasIfft);
+              drawGridLines(c2.ctx, c2.w, c2.h, true);
+              drawSignalCurve(c2.ctx, c2.w, c2.h, res.ifftRe, "#50fa7b", 1.6, 1.0);
+              if (concept.isComplex) {
+                drawSignalCurve(c2.ctx, c2.w, c2.h, res.ifftIm, "#ffb86c", 1.3, 0.85);
+              }
+            }
+          }
+
+          function buildSectionSliders() {
+            slidersGrid.innerHTML = "";
+            concept.params.forEach((p) => {
+              const isFloat = !Number.isInteger(p.step);
+              const formatVal = (v) => (isFloat ? Number(v).toFixed(2) : String(Math.round(v)));
+              const sliderId = `fft_slider_${concept.id}_${p.name}`;
+
+              const card = document.createElement("div");
+              card.className = "fft-slider-card";
+              card.innerHTML = `
+                <div class="fft-slider-label-row">
+                  <label class="fft-slider-label" for="${sliderId}">${p.label}</label>
+                  <span class="fft-slider-val">${formatVal(stateParams[p.name])}</span>
+                </div>
+                <div class="fft-slider-track-row">
+                  <span class="fft-slider-bound min">${p.min}</span>
+                  <input
+                    id="${sliderId}"
+                    type="range"
+                    class="fft-slider"
+                    min="${p.min}"
+                    max="${p.max}"
+                    step="${p.step}"
+                    value="${stateParams[p.name]}"
+                  />
+                  <span class="fft-slider-bound">${p.max}</span>
+                </div>
+              `;
+
+              const inputEl = card.querySelector("input");
+              const valSpan = card.querySelector(".fft-slider-val");
+
+              inputEl.addEventListener("input", (e) => {
+                const numVal = isFloat ? parseFloat(e.target.value) : parseInt(e.target.value, 10);
+                stateParams[p.name] = numVal;
+                valSpan.textContent = formatVal(numVal);
+                renderSectionCanvases();
+              });
+
+              slidersGrid.appendChild(card);
+            });
+          }
+
+          resetBtn.addEventListener("click", () => {
+            concept.params.forEach((p) => {
+              stateParams[p.name] = p.default;
+            });
+            buildSectionSliders();
+            renderSectionCanvases();
+          });
+
+          section.querySelectorAll(".fft-preset-btn").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const presets = {
+                hdmi1080_1on1: { dot_clock: 148.5, cell_width: 2, on_pixels: 1, rise_frac: 0.33, lpf_cutoff: 240, resonance: 960, cable_len: 1.0, skew_ps: 100, noise_db: 3, limit_db: -24, power_floor_db: -60 },
+                hdmi1080_h: { dot_clock: 148.5, cell_width: 8, on_pixels: 1, rise_frac: 0.33, lpf_cutoff: 240, resonance: 960, cable_len: 1.0, skew_ps: 100, noise_db: 3, limit_db: -24, power_floor_db: -60 },
+                hill1024: { dot_clock: 69.2, cell_width: 8, on_pixels: 1, rise_frac: 0.33, lpf_cutoff: 240, resonance: 960, cable_len: 1.0, skew_ps: 100, noise_db: 3, limit_db: -24, power_floor_db: -60 },
+                radu1920: { dot_clock: 239.6, cell_width: 2, on_pixels: 1, rise_frac: 0.33, lpf_cutoff: 240, resonance: 960, cable_len: 1.0, skew_ps: 100, noise_db: 3, limit_db: -24, power_floor_db: -60 },
+                hdmi_cable1m: { dot_clock: 148.5, cell_width: 2, on_pixels: 1, rise_frac: 0.33, lpf_cutoff: 240, resonance: 960, cable_len: 1.0, skew_ps: 100, noise_db: 3, limit_db: -24, power_floor_db: -60 },
+                hdmi_cable2m: { dot_clock: 148.5, cell_width: 2, on_pixels: 1, rise_frac: 0.33, lpf_cutoff: 240, resonance: 960, cable_len: 2.0, skew_ps: 100, noise_db: 3, limit_db: -24, power_floor_db: -60 },
+                skew80: { dot_clock: 148.5, cell_width: 2, on_pixels: 1, rise_frac: 0.33, lpf_cutoff: 240, resonance: 960, cable_len: 1.0, skew_ps: 80, noise_db: 3, limit_db: -24, power_floor_db: -60 },
+                skew151: { dot_clock: 148.5, cell_width: 2, on_pixels: 1, rise_frac: 0.33, lpf_cutoff: 240, resonance: 960, cable_len: 1.0, skew_ps: 151, noise_db: 3, limit_db: -24, power_floor_db: -60 },
+                skew300: { dot_clock: 148.5, cell_width: 2, on_pixels: 1, rise_frac: 0.33, lpf_cutoff: 240, resonance: 960, cable_len: 1.0, skew_ps: 300, noise_db: 3, limit_db: -24, power_floor_db: -60 },
+              };
+              const preset = presets[btn.dataset.preset];
+              if (!preset) return;
+              Object.assign(stateParams, preset);
+              buildSectionSliders();
+              renderSectionCanvases();
+            });
+          });
+
+          buildSectionSliders();
+          sectionControllers.push({ renderSectionCanvases });
+        });
+
+        requestAnimationFrame(() => {
+          sectionControllers.forEach((ctrl) => ctrl.renderSectionCanvases());
+        });
+      }
+
+      let resizeTimer = null;
+      window.addEventListener("resize", () => {
+        clearTimeout(resizeTimer);
+        resizeTimer = setTimeout(() => {
+          sectionControllers.forEach((ctrl) => ctrl.renderSectionCanvases());
+        }, 100);
+      });
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initVerticalList);
+      } else {
+        initVerticalList();
+      }
+    })();
+  </script>
+</div></main></body></html>
