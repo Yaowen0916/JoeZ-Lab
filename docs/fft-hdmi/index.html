@@ -1309,6 +1309,20 @@
                 <p class="fft-desc-code">${concept.descCode}</p>
               </div>
 
+              ${(concept.id === 10 || concept.id === 11) ? `
+              <div class="fft-plot-box" style="border-color: rgba(255, 121, 198, 0.45);">
+                <div class="fft-plot-header">
+                  <span class="fft-plot-title" style="color:#ff79c6;">EMI 頻譜 — Span 30–1000 MHz (log dB)</span>
+                  <div class="fft-plot-legend">
+                    <span style="color:#f1fa8c;">― 諧波 × 線材天線 × Skew 共模</span>
+                    <span style="color:#ff79c6;">― 線材共振峰</span>
+                  </div>
+                </div>
+                <div class="fft-canvas-wrap tall">
+                  <canvas class="fft-canvas-emi"></canvas>
+                </div>
+              </div>` : ""}
+
               <div class="fft-controls-box">
                 <div class="fft-controls-header">
                   <span class="fft-controls-title">互動參數調整（拖動滑桿即時重算 FFT）</span>
@@ -1360,20 +1374,6 @@
                     <canvas class="fft-canvas-spec"></canvas>
                   </div>
                 </div>
-
-                ${(concept.id === 10 || concept.id === 11) ? `
-                <div class="fft-plot-box" style="border-color: rgba(255, 121, 198, 0.45);">
-                  <div class="fft-plot-header">
-                    <span class="fft-plot-title" style="color:#ff79c6;">EMI 頻譜 — Span 30–1000 MHz (log dB)</span>
-                    <div class="fft-plot-legend">
-                      <span style="color:#f1fa8c;">― 諧波 × 線材天線 × Skew 共模</span>
-                      <span style="color:#ff79c6;">― 線材共振峰</span>
-                    </div>
-                  </div>
-                  <div class="fft-canvas-wrap tall">
-                    <canvas class="fft-canvas-emi"></canvas>
-                  </div>
-                </div>` : ""}
 
                 ${
                   concept.hasIfft
