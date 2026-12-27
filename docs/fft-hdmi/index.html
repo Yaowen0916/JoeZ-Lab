@@ -145,7 +145,23 @@
       background: rgba(139, 233, 253, 0.08);
     }
 
-    /* Main Vertical Stack Container (1 Column, Top-to-Bottom 9 Items) */
+    #fft-widget-root .fft-part-heading {
+      padding: 4px 2px 0;
+      scroll-margin-top: 24px;
+    }
+    #fft-widget-root .fft-part-heading h3 {
+      margin: 0;
+      font-size: 20px;
+      color: var(--accent-cyan);
+    }
+    #fft-widget-root .fft-part-heading p {
+      margin: 6px 0 0;
+      font-size: 13.5px;
+      line-height: 1.65;
+      color: var(--text-muted);
+    }
+
+    /* Main Vertical Stack Container */
     #fft-widget-root .fft-main-container {
       max-width: 1080px;
       width: 100%;
@@ -457,9 +473,9 @@
       <div class="fft-brand-group">
         <div class="fft-brand-icon">ℱ</div>
         <div>
-          <h2 class="fft-brand-title">高速傅立葉轉換 (FFT) 十一個核心概念互動展示板</h2>
+          <h2 class="fft-brand-title">HDMI EMI 頻譜互動展示板</h2>
           <p class="fft-brand-sub">
-            演算法基準：<span class="fft-mono-cyan">N = 512</span> (Radix-2 Cooley-Tukey FFT) · 由上而下依序展示，直接拖拉各區滑桿即時重算
+            先看 STEP 10「HDMI訊號的EMI訊號」與 STEP 11「電路板上電源雜訊的加成」，直接拖拉滑桿即時重算；FFT 基礎 STEP 1~9 放在後面「參考資料」
           </p>
         </div>
       </div>
@@ -481,12 +497,12 @@
   <!-- Quick Anchor Navigation -->
   <nav id="fftQuickNav" class="fft-quick-nav" aria-label="章節快速跳轉"></nav>
 
-  <!-- Main Vertical 10-Item Container -->
+  <!-- Main: STEP 10, STEP 11 first; STEP 1~9 under 參考資料 -->
   <div id="fftListContainer" class="fft-main-container"></div>
 
   <!-- Footer -->
   <div class="fft-footer">
-    改編自 N88-BASIC 高速フーリエ変換教學系列 (FFT001 ~ FFT011) · FFT010 依 R. Lee Hill《Video Signal Analysis for EMI Control》(IEEE 1991) 與 Radu et al.《EMI Problems in Video Frame Buffers Design》(IEEE EMC 2003) 加入 Video Dot Clock 諧波、頻寬與濾波/共振分析 · 並依 Sreerama《Effects of skew on EMI for HDMI connectors and cables》(Intel, IEEE 2006) 加入 intra-pair skew 共模轉換 · STEP 11 依電源平面諧振與 SSN 文獻加入 power noise 雜訊底模型（只拉抬 base、不生新諧波，含去耦抑制與展頻）· 離線零依賴純前端即時運算與高解析 Canvas 繪圖
+    改編自 N88-BASIC 高速フーリエ変換教學系列 (FFT001 ~ FFT011) · FFT010 依 R. Lee Hill《Video Signal Analysis for EMI Control》(IEEE 1991) 與 Radu et al.《EMI Problems in Video Frame Buffers Design》(IEEE EMC 2003) 加入 Video Dot Clock 諧波、頻寬與濾波/共振分析 · 並依 Sreerama《Effects of skew on EMI for HDMI connectors and cables》(Intel, IEEE 2006) 加入 intra-pair skew 共模轉換 · STEP 11「電路板上電源雜訊的加成」依電源平面諧振與 SSN 文獻加入 power noise 雜訊底模型（只拉抬 base、不生新諧波，含去耦抑制與展頻）；STEP 1~9 為參考資料· 離線零依賴純前端即時運算與高解析 Canvas 繪圖
   </div>
 
   <script>
@@ -738,11 +754,11 @@
         {
           id: 10,
           code: "FFT010",
-          shortName: "10. Video Dot Clock → HDMI EMI",
-          title: "10. Video Dot Clock → HDMI Cable EMI",
-          subtitle: "圖案生出諧波，線材讓它變 Fail",
-          descCore: "【核心概念】一條鏈：圖案 → 諧波 → 線材 → Fail。第一段（生出頻率）：視訊訊號不是連續正弦波，而是一個以 Pixel Clock F₀ 為節拍、每 s 個像素重複一次的方波圖案。依 Hill (1991) Eq. (1)：F(n) = F₀ × (n / s)，n = 1, 2, 3…。例如 1024×864@60 Hz 的 F₀ = 69.1968 MHz，1 on 1 off (s=2) 時 f(1) = 34.5984 MHz；H 字 (s=8) 時 f(1) = 8.6496 MHz。上升時間 t_r 決定頻寬：BW ≈ 0.35 / t_r，Radu et al. (2003) 的經驗是 Bw ≈ 0.9 × F₀，對應 t_r ≤ T₀/3。第二段（變成 Fail）：HDMI 1080p60 的 F₀ = 148.5 MHz，594 / 742 / 891 MHz 是它的 4、5、6 次諧波，742.5 MHz 同時是 TMDS 位元率 1.485 Gbps 的一半。諧波跑到線材上，線材有效長度 L 的 λ/2 共振在 f_half = 150/L MHz，L = 1.0 m 時峰值在 600 / 750 / 900 MHz，剛好罩住三個 Fail 頻率；再加上 Sreerama (Intel, 2006) 的 intra-pair skew：D+ 與 D- 的時間差 τ 把差動訊號轉成共模電流，共模轉換因子 |sin(π·f·τ)| 隨頻率上升而變大，τ 越大全部頻率都變強，GTEM 實測 0→300 ps 增加約 15 dB，151→80 ps 可改善約 6–10 dB。Skew 來源很小就能很大：長度差 10 ps = 2.1 mm，100 ps = 20.8 mm；3 m 線上 εr 只差 0.25% 就產生 18 ps。",
-          descCode: "【程式對應】同一節有兩張頻譜圖。上圖是 Video 頻譜（線性 FFT）：以 4 樣本/像素、128 像素/行為例，N=512，諧波 n 的 bin = 128n/s，對應頻率 f(n) = F₀·n/s；取樣率 Fs = 4F₀，Nyquist = 2F₀。Butterworth LPF 截止頻率轉成 bin = round(lpf_cutoff×128/F₀)，超過截止的 bin 在 IFFT 前歸零，時域波形邊緣變圓滑。下圖是 EMI 頻譜（Span 30–1000 MHz，log dB，0 dB = τ=0 時的最大值，-60 dB 為底）：每根諧波強度 = (1/n) × (上升時間衰減) × (弱 LPF 衰減) × (線材天線增益 G(f)，在 k·f_half 附近為峰值) × (skew 共模轉換 |sin(π·f·τ)|，加共模底噪) × (每根諧波的 seeded 雜訊因子，±noise dB，固定種子所以拖別的滑桿不會亂跳)。LPF 在共模路徑上只作弱衰減，因為共模是在接頭/線材端才產生的，濾波器擋不住它——這正是 594 MHz 還能 Fail 的原因。主調有三個：字符寬度 s（生出哪些諧波）、Cable 長度 L（共振峰位置）、Skew τ（共模強度與頻率斜率）。為什麼模擬看起來是遞減的？因為 (1/n) 方波諧波和上升時間衰減本來就是遞減的，真正的隨機差異來自三個會把後面的諧波抬起來的東西：每根諧波雜訊（±noise dB，現在最大 ±12 dB，一根 +12 dB、一根 -12 dB 就差 24 dB，足以反轉遞減）、Skew 共模 |sin(πfτ)|（隨頻率上升，891 MHz 比 594 MHz 強）、線材天線增益（撞上共振峰的諧波被放大，沒撞上的被壓低）。EMI 圖上有一條紅色 Limit 線（預設 -24 dB），超過它的諧波就是 Fail；拉動 Limit 滑桿可以把線上下移，看哪些諧波會 Fail。Power 雜訊與諧波不相關，所以用功率相加（不是振幅相加）：頂多把 base 雜訊底拉抬，不會生出新的諧波峰；預設 -60 dB 等於關閉，拉高才看得到 base 上升、峰與 base 的對比縮小。",
+          shortName: "STEP 10 HDMI EMI訊號",
+          title: "STEP 10 HDMI訊號的EMI訊號",
+          subtitle: "畫面節拍生出諧波，線材與 skew 決定會不會 Fail",
+          descCore: "【核心概念】先講白話：HDMI 畫面不是慢慢變化的正弦波，而是一格一格像素快速開關。開關越規律，頻譜上就越容易出現一根一根的諧波，也就是像素時鐘的整數倍頻率。以 1080p60 為例，像素時鐘是 148.5 MHz，它的 4、5、6 倍正好是 594、742.5、891 MHz，這正是實測常看到出問題的位置。諧波本身還不一定會 Fail，要看它能不能跑到線材上並輻射出去：線長剛好接近某些頻率的半波長時，線材就像天線一樣把訊號放大；HDMI 差動線的正負兩條若到達時間差一點點（skew），原本應該互相抵消的訊號會剩下一部分變成共模電流，頻率越高越明顯。所以這一節只看三件事：畫面圖案生出哪些諧波、線材在哪個頻率最會輻射、skew 把多少訊號轉成共模。紅色 Limit 線以上，就是模擬的 Fail。",
+          descCode: "【程式對應】上面的圖看畫面波形和它的 FFT 頻譜，先看懂圖案如何生出諧波；下面的 EMI 圖才是重點，橫軸 30 到 1000 MHz，縱軸是相對強度 dB。程式把每根諧波依序考慮幾個影響：諧波次數越高本來越弱、上升時間越慢高頻越弱、線材共振會放大接近共振頻率的諧波、skew 會把差動訊號轉成共模，而且頻率越高轉換越強。每根諧波還加了固定種子的隨機差異，所以實際量測不會永遠一根比一根低。先拖三個主調就夠了：字符寬度 s 改變諧波位置，線材長度 L 改變共振峰位置，Skew τ 改變共模強弱。最後看 594、742.5、891 MHz 三根有沒有超過紅色 Limit 線。這一節的 Power 雜訊底滑桿預設關閉，下一節專門講它。",
           params: [
             { name: "dot_clock", label: "Pixel Clock F₀ (MHz)", min: 25, max: 300, default: 148.5, step: 0.1 },
             { name: "cell_width", label: "字符寬度 s (像素)", min: 2, max: 16, default: 2, step: 1 },
@@ -762,11 +778,11 @@
         {
           id: 11,
           code: "FFT011",
-          shortName: "11. Power Noise → Base 拉抬",
-          title: "11. Power Noise（電源雜訊）→ 只拉抬 Base",
-          subtitle: "平面諧振有形狀，但不生新諧波",
-          descCore: "【核心概念】Power noise 頂多是 base／noise floor 的拉抬，不是新諧波源。電源／地平面是平行板波導，SSN（同時切換雜訊）與地彈（ground bounce）激發平面諧振模態時，雜訊底在諧振頻率附近形成寬峰形狀（Wu et al. 2004：PBG 結構 1–4 GHz 抑制地彈逾 50 dB；Kamgaing & Ramahi 2003：高阻抗表面壓制平面諧振、去耦電容受引線電感限制約 400 MHz 以上失效；Wu et al. IEEE EMC 2004：分割平面 moat 在諧振附近降輻射、bridge 會激發新低頻諧振模態）。DC-DC switching frequency modulation 展頻把能量攤到更寬頻寬，峰值下降、總功率近似守恆。這些都只改變雜訊底的形狀與高度，Video 諧波位置不變、不新增諧波峰。",
-          descCode: "【程式對應】EMI 圖沿用 STEP 10 的諧波×線材×skew 模型，power 雜訊以功率相加（不相關，不用振幅相加）：v_total(f)=sqrt(v_harm(f)^2+v_power(f)^2)。v_power(f) 是有形狀的雜訊底：寬帶 SSN 底＋平面諧振 Lorentzian 寬峰（中心=諧振頻率、寬度=f_res/Q）＋去耦衰減（dB）＋展頻開關（開：峰寬乘(1+展頻%)、峰高依功率守恆下降）。拉高雜訊強度只看到 base 上升、諧波峰與 base 對比縮小；諧波頻率不移動、不出現新峰，這是本節要守住的物理。",
+          shortName: "STEP 11 電源雜訊加成",
+          title: "STEP 11 電路板上電源雜訊的加成",
+          subtitle: "電源雜訊只把底噪抬高，不會多生一根諧波",
+          descCore: "【核心概念】這一節講電路板自己的電源雜訊如何加進上一節的圖。晶片很多腳同時切換時，電源和地會被瞬間拉動，板上的電源平面又像一個會共振的腔體，在某些頻率附近特別容易把雜訊底抬高。白話說，電源雜訊像房間的背景噪音變大：它讓整片底噪上升，尤其在平面諧振頻率附近形成一個寬寬的隆起，但它不會在 HDMI 諧波旁邊再生出一根新的諧波，594、742.5、891 MHz 的位置也不會移動。去耦電容和分割平面可以把這個隆起壓低；展頻則是把能量攤到更寬的頻率範圍，峰看起來降低，但總能量大致還在。這就是要守住的物理：power noise 頂多拉抬 base，不生新諧波。",
+          descCode: "【程式對應】EMI 圖沿用上一節的 HDMI 諧波、線材和 skew 結果，再把電源雜訊底加進去。因為兩者不相關，程式用功率相加，不用振幅直接相加，所以底噪上升時，諧波峰和底噪的差距會縮小，但峰的位置不變，也不會冒出新峰。先拖「Power 雜訊強度」看整片 base 上升，再拖「電源平面諧振頻率」移動寬隆起的位置；Q 越高，隆起越窄、越高。接著拉「去耦／分割平面抑制」看隆起被壓低，最後打開展頻，看峰變寬、變矮。判斷重點只有一個：底噪可以變高、變形，HDMI 諧波不能因此移位或新增。",
           params: [
             { name: "dot_clock", label: "Pixel Clock F₀ (MHz)", min: 25, max: 300, default: 148.5, step: 0.1 },
             { name: "cell_width", label: "字符寬度 s (像素)", min: 2, max: 16, default: 2, step: 1 },
@@ -1237,7 +1253,21 @@
         listContainer.innerHTML = "";
         sectionControllers.length = 0;
 
-        CONCEPTS.forEach((concept) => {
+        const DISPLAY_ORDER = [10, 11, 1, 2, 3, 4, 5, 6, 7, 8, 9];
+        const orderedConcepts = DISPLAY_ORDER.map((id) => CONCEPTS.find((c) => c.id === id));
+        orderedConcepts.forEach((concept) => {
+          if (concept.id === 1) {
+            const refNav = document.createElement("a");
+            refNav.href = "#fft-reference";
+            refNav.className = "fft-nav-chip";
+            refNav.textContent = "參考資料 STEP 1~9";
+            quickNav.appendChild(refNav);
+            const refHeading = document.createElement("div");
+            refHeading.id = "fft-reference";
+            refHeading.className = "fft-part-heading";
+            refHeading.innerHTML = "<h3>參考資料</h3><p>以下 STEP 1~9 是 FFT 基礎概念，內容不改變，放在後面供查閱。先看懂前面的 STEP 10 與 STEP 11，再回來補基礎即可。</p>";
+            listContainer.appendChild(refHeading);
+          }
           const navLink = document.createElement("a");
           navLink.href = `#fft-concept-${concept.id}`;
           navLink.className = "fft-nav-chip";
