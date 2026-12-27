@@ -457,7 +457,7 @@
       <div class="fft-brand-group">
         <div class="fft-brand-icon">ℱ</div>
         <div>
-          <h2 class="fft-brand-title">高速傅立葉轉換 (FFT) 十大核心概念互動展示板</h2>
+          <h2 class="fft-brand-title">高速傅立葉轉換 (FFT) 十一個核心概念互動展示板</h2>
           <p class="fft-brand-sub">
             演算法基準：<span class="fft-mono-cyan">N = 512</span> (Radix-2 Cooley-Tukey FFT) · 由上而下依序展示，直接拖拉各區滑桿即時重算
           </p>
@@ -486,7 +486,7 @@
 
   <!-- Footer -->
   <div class="fft-footer">
-    改編自 N88-BASIC 高速フーリエ変換教學系列 (FFT001 ~ FFT010) · FFT010 依 R. Lee Hill《Video Signal Analysis for EMI Control》(IEEE 1991) 與 Radu et al.《EMI Problems in Video Frame Buffers Design》(IEEE EMC 2003) 加入 Video Dot Clock 諧波、頻寬與濾波/共振分析 · 並依 Sreerama《Effects of skew on EMI for HDMI connectors and cables》(Intel, IEEE 2006) 加入 intra-pair skew 共模轉換 · 離線零依賴純前端即時運算與高解析 Canvas 繪圖
+    改編自 N88-BASIC 高速フーリエ変換教學系列 (FFT001 ~ FFT011) · FFT010 依 R. Lee Hill《Video Signal Analysis for EMI Control》(IEEE 1991) 與 Radu et al.《EMI Problems in Video Frame Buffers Design》(IEEE EMC 2003) 加入 Video Dot Clock 諧波、頻寬與濾波/共振分析 · 並依 Sreerama《Effects of skew on EMI for HDMI connectors and cables》(Intel, IEEE 2006) 加入 intra-pair skew 共模轉換 · STEP 11 依電源平面諧振與 SSN 文獻加入 power noise 雜訊底模型（只拉抬 base、不生新諧波，含去耦抑制與展頻）· 離線零依賴純前端即時運算與高解析 Canvas 繪圖
   </div>
 
   <script>
@@ -759,6 +759,35 @@
           hasIfft: true,
           isComplex: false,
         },
+        {
+          id: 11,
+          code: "FFT011",
+          shortName: "11. Power Noise → Base 拉抬",
+          title: "11. Power Noise（電源雜訊）→ 只拉抬 Base",
+          subtitle: "平面諧振有形狀，但不生新諧波",
+          descCore: "【核心概念】Power noise 頂多是 base／noise floor 的拉抬，不是新諧波源。電源／地平面是平行板波導，SSN（同時切換雜訊）與地彈（ground bounce）激發平面諧振模態時，雜訊底在諧振頻率附近形成寬峰形狀（Wu et al. 2004：PBG 結構 1–4 GHz 抑制地彈逾 50 dB；Kamgaing & Ramahi 2003：高阻抗表面壓制平面諧振、去耦電容受引線電感限制約 400 MHz 以上失效；Wu et al. IEEE EMC 2004：分割平面 moat 在諧振附近降輻射、bridge 會激發新低頻諧振模態）。DC-DC switching frequency modulation 展頻把能量攤到更寬頻寬，峰值下降、總功率近似守恆。這些都只改變雜訊底的形狀與高度，Video 諧波位置不變、不新增諧波峰。",
+          descCode: "【程式對應】EMI 圖沿用 STEP 10 的諧波×線材×skew 模型，power 雜訊以功率相加（不相關，不用振幅相加）：v_total(f)=sqrt(v_harm(f)^2+v_power(f)^2)。v_power(f) 是有形狀的雜訊底：寬帶 SSN 底＋平面諧振 Lorentzian 寬峰（中心=諧振頻率、寬度=f_res/Q）＋去耦衰減（dB）＋展頻開關（開：峰寬乘(1+展頻%)、峰高依功率守恆下降）。拉高雜訊強度只看到 base 上升、諧波峰與 base 對比縮小；諧波頻率不移動、不出現新峰，這是本節要守住的物理。",
+          params: [
+            { name: "dot_clock", label: "Pixel Clock F₀ (MHz)", min: 25, max: 300, default: 148.5, step: 0.1 },
+            { name: "cell_width", label: "字符寬度 s (像素)", min: 2, max: 16, default: 2, step: 1 },
+            { name: "on_pixels", label: "亮像素數 (on pixels)", min: 1, max: 4, default: 1, step: 1 },
+            { name: "rise_frac", label: "上升時間 (× pixel time T₀)", min: 0.05, max: 1.0, default: 0.33, step: 0.05 },
+            { name: "lpf_cutoff", label: "Butterworth LPF 截止頻率 (MHz)", min: 50, max: 300, default: 240, step: 5 },
+            { name: "resonance", label: "共振頻率 (MHz, 例: 散熱片)", min: 500, max: 1000, default: 960, step: 10 },
+            { name: "cable_len", label: "HDMI 線材有效長度 L (m)", min: 0.5, max: 10.0, default: 1.0, step: 0.1 },
+            { name: "skew_ps", label: "Intra-pair Skew τ (ps)", min: 0, max: 300, default: 100, step: 10 },
+            { name: "noise_db", label: "每根諧波雜訊 (±dB, seeded)", min: 0, max: 12, default: 3, step: 1 },
+            { name: "limit_db", label: "EMI Limit 線 (dB)", min: -40, max: 0, default: -24, step: 2 },
+            { name: "power_floor_db", label: "Power 雜訊強度 (dB, 只拉抬 base) ★主調", min: -60, max: -10, default: -34, step: 2 },
+            { name: "plane_res_mhz", label: "電源平面諧振頻率 (MHz) ★主調", min: 100, max: 1000, default: 600, step: 10 },
+            { name: "plane_q", label: "平面諧振 Q（越高峰越窄越高）", min: 1, max: 30, default: 6, step: 1 },
+            { name: "decoupling_db", label: "去耦／分割平面抑制 (dB)", min: 0, max: 40, default: 0, step: 2 },
+            { name: "spread_on", label: "展頻開關 (0=關 1=開)", min: 0, max: 1, default: 0, step: 1 },
+            { name: "spread_pct", label: "展頻寬度 (%)", min: 1, max: 20, default: 8, step: 1 },
+          ],
+          hasIfft: true,
+          isComplex: false,
+        }
       ];
 
       function computeFFTData(conceptId, params) {
@@ -842,7 +871,7 @@
             inRe[i] = i % spacing === 0 ? 1.0 : 0.0;
           }
           passband = { type: "LPF", cutoff };
-        } else if (conceptId === 10) {
+        } else if (conceptId === 10 || conceptId === 11) {
           // FFT010: Video Dot Clock. 4 samples/pixel, 128 pixels per line.
           // Pattern repeats every s pixels: on_pixels bright, rest dark.
           // Trapezoidal edges: rise/fall = rise_frac * T0 (in pixel units).
@@ -896,7 +925,7 @@
         }
 
         let emiIntensity = null;
-        if (conceptId === 10) {
+        if (conceptId === 10 || conceptId === 11) {
           // Merged EMI spectrum, Span 30-1000 MHz (bin k -> 30 + k*970/N MHz).
           // Harmonic amplitude ~ 1/n, rolled off by rise time and by a 5th-order
           // Butterworth LPF, then multiplied by the cable antenna gain G(f),
@@ -953,9 +982,32 @@
           // new harmonic peaks. Default -60 dB = effectively off.
           const powerFloorDb11 = params.power_floor_db ?? -60;
           const powerFloorAmp11 = refMax11 * Math.pow(10, powerFloorDb11 / 20);
+          // STEP 11 shaped power-noise floor: broadband SSN base + plane-resonance
+          // Lorentzian hump in the FLOOR only. Powers add (uncorrelated); harmonic
+          // frequencies never move and no new harmonic peaks are created.
+          const planeRes11 = params.plane_res_mhz ?? 600;
+          const planeQ11 = Math.max(1, params.plane_q ?? 6);
+          const decoupl11 = Math.pow(10, -((params.decoupling_db ?? 0)) / 20);
+          const spreadOn11 = (params.spread_on ?? 0) >= 1;
+          const spreadPct11 = (params.spread_pct ?? 8) / 100;
+          let resWidth11 = planeRes11 / planeQ11;
+          let resPeak11 = 1 + planeQ11 * 0.55; // higher Q: narrower, taller floor hump
+          if (spreadOn11 && conceptId === 11) {
+            const widen11 = 1 + spreadPct11 * 6;
+            resWidth11 *= widen11;
+            resPeak11 = 1 + (resPeak11 - 1) / Math.sqrt(widen11); // peak drops, power ~conserved
+          }
+          const powerAmpAt11 = (fMHz) => {
+            if (conceptId !== 11) return powerFloorAmp11;
+            const lor11 = 1 / (1 + Math.pow((fMHz - planeRes11) / Math.max(8, resWidth11 / 2), 2));
+            const shape11 = Math.sqrt(0.35 + (resPeak11 * resPeak11 - 0.35) * lor11);
+            return powerFloorAmp11 * shape11 * decoupl11;
+          };
           emiIntensity = new Float64Array(N);
           for (let k = 0; k < N; k++) {
-            const vTot11 = Math.sqrt(vNow11[k] * vNow11[k] + powerFloorAmp11 * powerFloorAmp11);
+            const fMHz11 = 30 + (k * 970) / N;
+            const pAmp11 = powerAmpAt11(fMHz11);
+            const vTot11 = Math.sqrt(vNow11[k] * vNow11[k] + pAmp11 * pAmp11);
             const db11 = 20 * Math.log10(Math.max(vTot11, 1e-9) / Math.max(refMax11, 1e-9));
             emiIntensity[k] = Math.min(1, Math.max(0, (db11 + 60) / 60));
           }
@@ -1235,7 +1287,7 @@
                   <button type="button" class="fft-reset-btn">重設預設值</button>
                 </div>
                 <div class="fft-sliders-grid"></div>
-                ${concept.id === 10 ? `
+                ${(concept.id === 10 || concept.id === 11) ? `
                 <div class="fft-presets" style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;align-items:center;">
                   <span style="font-size:12px;color:var(--text-muted);">一鍵 Preset：</span>
                   <button type="button" class="fft-reset-btn fft-preset-btn" data-preset="hdmi1080_1on1">HDMI 1080p60 · 1 on 1 off (F₀=148.5, s=2)</button>
@@ -1275,7 +1327,7 @@
                   </div>
                 </div>
 
-                ${concept.id === 10 ? `
+                ${(concept.id === 10 || concept.id === 11) ? `
                 <div class="fft-plot-box" style="border-color: rgba(255, 121, 198, 0.45);">
                   <div class="fft-plot-header">
                     <span class="fft-plot-title" style="color:#ff79c6;">EMI 頻譜 — Span 30–1000 MHz (log dB)</span>
@@ -1304,7 +1356,7 @@
                     : ""
                 }
               </div>
-              ${concept.id === 10 ? `
+              ${(concept.id === 10 || concept.id === 11) ? `
               <div class="fft-plot-box" style="border-color: rgba(255, 121, 198, 0.45);">
                 <div class="fft-plot-header">
                   <span class="fft-plot-title" style="color:#ff79c6;">Video 諧波 + HDMI EMI Fail 讀數</span>
@@ -1328,7 +1380,7 @@
             const res = computeFFTData(concept.id, stateParams);
             let markers = null;
             let emiMarkers = null;
-            if (concept.id === 10) {
+            if (concept.id === 10 || concept.id === 11) {
               const F0 = stateParams.dot_clock;
               const sCell = Math.max(2, Math.round(stateParams.cell_width));
               const rise = Math.max(0.05, stateParams.rise_frac);
@@ -1374,6 +1426,7 @@
               box.innerHTML += "<br>EMI Span 30–1000 MHz · TMDS 位元率 = " + (10 * F0).toFixed(0) + " Mbps · 742.5 MHz 也是 TMDS /2（1010 交替 Nyquist）<br>" +
                 "Skew τ = " + tauPs + " ps · 等效長度差 ΔL ≈ " + (0.208 * tauPs).toFixed(1) + " mm · 3 m 線 εr 差 ≈ " + (tauPs / 72).toFixed(2) + "% · 共模 |sin(πfτ)|：594 MHz=" + cmAt(594) + "，742 MHz=" + cmAt(742.5) + "，891 MHz=" + cmAt(891) + "<br>" +
                 "Power 雜訊底 = " + (stateParams.power_floor_db ?? -60) + " dB（只拉抬 base，不生新諧波；峰高出 base 的對比縮小）<br>" +
+                (concept.id === 11 ? "STEP 11 平面諧振 = " + (stateParams.plane_res_mhz ?? 600) + " MHz · Q = " + (stateParams.plane_q ?? 6) + " · 去耦抑制 = " + (stateParams.decoupling_db ?? 0) + " dB · 展頻 = " + (((stateParams.spread_on ?? 0) >= 1) ? ("開 ±" + (stateParams.spread_pct ?? 8) + "%（峰降寬增）") : "關") + " · 雜訊底有形狀、諧波位置不變<br>" : "") +
                 "線材有效長度 L = " + L.toFixed(1) + " m · λ/2 共振間距 f_half = 150/L = " + fq.toFixed(1) + " MHz · 共振峰 = " + resPeaks.map((x) => x.toFixed(0)).join(" / ") + " MHz<br>" +
                 emiRows;
               emiMarkers = {
@@ -1394,7 +1447,7 @@
             const c1 = prepareHiDPICanvas(canvasSpec);
             drawSpectrumCanvas(c1.ctx, c1.w, c1.h, res.intensity, res.phase, res.passband, markers);
 
-            if (concept.id === 10 && canvasEmi && res.emiIntensity) {
+            if ((concept.id === 10 || concept.id === 11) && canvasEmi && res.emiIntensity) {
               const ce = prepareHiDPICanvas(canvasEmi);
               drawSpectrumCanvas(ce.ctx, ce.w, ce.h, res.emiIntensity, new Float64Array(N), null, emiMarkers);
             }
