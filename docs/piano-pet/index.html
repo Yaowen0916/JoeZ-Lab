@@ -143,7 +143,7 @@ button,select,.filebtn,.keyhint{min-height:36px}
 @keyframes petpop{0%{transform:scale(.55) rotate(-7deg)}55%{transform:scale(1.16) rotate(3deg)}100%{transform:scale(1) rotate(0)}}
 @media(prefers-reduced-motion:reduce){#pom.petpop .face,#vpom.petpop{animation:none}}
 </style>
-<header><div class=row><label class=filebtn for=file>選 MIDI 檔</label><input type=file id=file accept=".mid,.midi"><button id=sample>範例</button><button class="modebtn active" data-mode="learn">學習</button><button class=modebtn data-mode="vs">競賽</button><button class=modebtn data-mode="play">播放</button><button id=reset>重來</button><button id=petbtn title="隨機換一隻寵物陪你彈（不會連續抽到同一隻）">🐾 換寵物</button><button id=demo title="DEMO：示範播放目前譜面。DEMO 中學生一按琴鍵，DEMO 聲音立刻關掉（畫面繼續閃鍵引導），只留學生彈出的聲音；再按停止">▶ DEMO</button></div><div class=row><button id=midi title="連接後分開選：輸入=USB鍵盤；輸出=Windows微軟合成器或USB音源">連接 MIDI</button><select id=in title="輸入：你彈的鍵盤"><optgroup label="不用裝置"><option value="none">輸入：螢幕／電腦鍵盤</option></optgroup><optgroup label="USB／外接 MIDI 輸入（你彈的鍵盤）"><option value="__usb_in__">輸入 USB：外接 MIDI 鍵盤（選了連接）</option></optgroup></select><select id=out title="輸出：聲音從哪裡出，三種分開不要混"><optgroup label="瀏覽器內建（非微軟）"><option value="">輸出：瀏覽器合成（預設・會出聲）</option></optgroup><optgroup label="Windows 系統"><option value="__windows__">輸出：Windows 微軟 MIDI 合成器</option></optgroup><optgroup label="USB／外接 MIDI 輸出（SC-8850／MT-32 等）"><option value="__usb__">輸出 USB：SC-8850／MT-32 等</option></optgroup></select><select id=track></select></div><div class=row><button id=hintbtn>提示音名：關</button><select id=notation title="譜面顯示切換：五線譜／音名／數字簡譜（簡譜 1=C，# 是升記號，數字上點高八度、下點低八度）"><option value="staff">譜面：五線譜（只有高音譜號）</option><option value="name">譜面：音名</option><option value="jianpu">譜面：數字簡譜 1=C</option></select><label class=keyhint title="暗示＝呼吸虛線框＋▼（鍵面不填色）：學習框目前要按的鍵、播放框下一個要響的音；彈奏／發聲＝中央C（含）以上右手整鍵實心橘、中央C以下左手整鍵實心藍。兩者不同，不要混。勾選即時生效不必重播"><input type=checkbox id=keyhint>暗示 <span class="dot t"></span>右手（中央C以上） <span class="dot b"></span>左手（中央C以下）</label><label class=keyhint title="勾選後隨時按琴鍵都發聲（對或錯、計分完成後也一樣）；取消則按鍵不發聲（DEMO／播放不受影響）"><input type=checkbox id=keysound checked>鍵盤發聲</label></div><div class=row id=playrow><button id=playpause>▶ 播放</button><button id=playstop>⏹ 停止</button><label class=keyhint>速度 <input type=range id=speed min=0.4 max=1.6 step=0.05 value=1 style="width:90px"><span id=speedv>1.00×</span></label><label class=keyhint><input type=checkbox id=loop>循環</label><select id=track2 title="播放第二聲道（獨立高音譜表；音符與琴鍵依中央C分左右手色）"><option value="">聲道二：無</option></select><input type=range id=seek min=0 max=1000 value=0 title="進度"><span class=legend><span><i class="sw t"></i>右手橘（中央C以上）</span><span><i class="sw b"></i>左手藍（中央C以下）</span></span></div></header><div id=toast role=status aria-live=polite></div>
+<header><div class=row><label class=filebtn for=file>選 MIDI 檔</label><input type=file id=file accept=".mid,.midi"><button id=sample title="預設譜兩首亂數：小星星（入門）／給愛麗絲（進階），按一下換另一首">範例</button><button class="modebtn active" data-mode="learn">學習</button><button class=modebtn data-mode="vs">競賽</button><button class=modebtn data-mode="play">播放</button><button id=reset>重來</button><button id=petbtn title="隨機換一隻寵物陪你彈（不會連續抽到同一隻）">🐾 換寵物</button><button id=demo title="DEMO：示範播放目前譜面。DEMO 中學生一按琴鍵，DEMO 聲音立刻關掉（畫面繼續閃鍵引導），只留學生彈出的聲音；再按停止">▶ DEMO</button></div><div class=row><button id=midi title="連接後分開選：輸入=USB鍵盤；輸出=Windows微軟合成器或USB音源">連接 MIDI</button><select id=in title="輸入：你彈的鍵盤"><optgroup label="不用裝置"><option value="none">輸入：螢幕／電腦鍵盤</option></optgroup><optgroup label="USB／外接 MIDI 輸入（你彈的鍵盤）"><option value="__usb_in__">輸入 USB：外接 MIDI 鍵盤（選了連接）</option></optgroup></select><select id=out title="輸出：聲音從哪裡出，三種分開不要混"><optgroup label="瀏覽器內建（非微軟）"><option value="">輸出：瀏覽器合成（預設・會出聲）</option></optgroup><optgroup label="Windows 系統"><option value="__windows__">輸出：Windows 微軟 MIDI 合成器</option></optgroup><optgroup label="USB／外接 MIDI 輸出（SC-8850／MT-32 等）"><option value="__usb__">輸出 USB：SC-8850／MT-32 等</option></optgroup></select><select id=track></select></div><div class=row><button id=hintbtn>提示音名：關</button><select id=notation title="譜面顯示切換：五線譜／音名／數字簡譜（簡譜 1=C，# 是升記號，數字上點高八度、下點低八度）"><option value="staff">譜面：五線譜（只有高音譜號）</option><option value="name">譜面：音名</option><option value="jianpu">譜面：數字簡譜 1=C</option></select><label class=keyhint title="暗示＝呼吸虛線框＋▼（鍵面不填色）：學習框目前要按的鍵、播放框下一個要響的音；彈奏／發聲＝中央C（含）以上右手整鍵實心橘、中央C以下左手整鍵實心藍。兩者不同，不要混。勾選即時生效不必重播"><input type=checkbox id=keyhint>暗示 <span class="dot t"></span>右手（中央C以上） <span class="dot b"></span>左手（中央C以下）</label><label class=keyhint title="勾選後隨時按琴鍵都發聲（對或錯、計分完成後也一樣）；取消則按鍵不發聲（DEMO／播放不受影響）"><input type=checkbox id=keysound checked>鍵盤發聲</label></div><div class=row id=playrow><button id=playpause>▶ 播放</button><button id=playstop>⏹ 停止</button><label class=keyhint>速度 <input type=range id=speed min=0.4 max=1.6 step=0.05 value=1 style="width:90px"><span id=speedv>1.00×</span></label><label class=keyhint><input type=checkbox id=loop>循環</label><select id=track2 title="播放第二聲道（獨立高音譜表；音符與琴鍵依中央C分左右手色）"><option value="">聲道二：無</option></select><input type=range id=seek min=0 max=1000 value=0 title="進度"><span class=legend><span><i class="sw t"></i>右手橘（中央C以上）</span><span><i class="sw b"></i>左手藍（中央C以下）</span></span></div></header><div id=toast role=status aria-live=polite></div>
 <main><div class=staffwrap id=staffwrap><canvas id=staff>五線譜</canvas></div><div class=stat id=stat>範例譜面・點琴鍵就能彈</div><noscript><div class=stat>PianoShiba 需要 JavaScript 才能顯示譜面與琴鍵。</div></noscript><div id=audiotip>🔊 沒聲音：先點一下琴鍵開啟聲音；iPhone 請關閉靜音開關、調高音量。</div><div class=hint id=outhint>預設瀏覽器合成出聲。MPK 等 USB 鍵盤選在「輸入」，它沒有發聲器、不要選作輸出；外接聲音選 SC-8850／MT-32。右上 ▶ DEMO 示範；DEMO 中學生一按鍵，DEMO 聲音關掉、只留學生聲音（閃鍵引導繼續）。</div><div class=keys id=keys aria-label="琴鍵"></div></main><script>
 (function(){var k=document.getElementById('keys');if(!k||k.children.length)return;
  var lo=48,hi=72,whites=[],n,i,wi=0,last=0;
@@ -389,7 +389,9 @@ button,select,.filebtn,.keyhint{min-height:36px}
   var i;for(i=0;i<5;i++){x.beginPath();x.moveTo(left,tt+i*s);x.lineTo(right,tt+i*s);x.stroke()}
   x.fillStyle='#e85d04';x.font='bold '+Math.max(11,s)+'px sans-serif';x.fillText('高音譜號',left+4,tt-8);
   var dia=function(n){return [0,0,1,1,2,3,3,4,4,5,5,6][n%12]+Math.floor(n/12)*7};
-  var mel=[60,60,67,67,69,69,67,65,65,64,64,62,62,60];
+  var songs=[[60,60,67,67,69,69,67,65,65,64,64,62,62,60],
+             [76,75,76,75,76,71,74,72,69,60,64,69,71,64]];
+  var mel=songs[Math.floor(Math.random()*songs.length)];
   var bass=[48,55,53,55,48,55,53,55,48,55,53,55,48,43];
   var dx=(right-left-70)/13;
   for(i=0;i<14;i++){var px=left+52+i*dx;
@@ -415,7 +417,9 @@ button,select,.filebtn,.keyhint{min-height:36px}
    el.onpointerdown=function(e){if(e&&e.preventDefault)e.preventDefault();flashKey(note);tone(note)};
   })(keys.children[i])}
   var demo=document.getElementById('demo'),timer=null,di=0;
-  var mel=[60,60,67,67,69,69,67,65,65,64,64,62,62,60];
+  var songs=[[60,60,67,67,69,69,67,65,65,64,64,62,62,60],
+             [76,75,76,75,76,71,74,72,69,60,64,69,71,64]];
+  var mel=songs[Math.floor(Math.random()*songs.length)];
   if(demo)demo.onclick=function(){
    if(timer){clearInterval(timer);timer=null;demo.textContent='▶ DEMO';demo.classList.remove('playing');return}
    di=0;demo.textContent='■ 停止';demo.classList.add('playing');
@@ -674,10 +678,33 @@ function pick(){let [ti,ch]=$('track').value.split(':').map(Number);notes=parsed
 function reset(){if(typeof stopDemo==='function')stopDemo();if(typeof pbStop==='function')pbStop(false);idx=ok=ng=streak=best=bonus=wrongStreak=wrongHere=0;pomAway=false;$('pom').classList.remove('show');pomState();start=Date.now();buildKeys();if(typeof vsOn!=='undefined'&&vsOn){P=vnew();D=vnew();buildVKeys('keysL',true);buildVKeys('keysR',false);drawVS()}draw()}
 $('track').onchange=pick;$('track2').onchange=()=>{buildPbNotes();pbStop(true);buildKeys();if(mode==='play')drawPlay()};$('reset').onclick=reset;$('keyhint').onchange=updateKeyHint;$('notation').onchange=e=>{notation=e.target.value;buildKeys();if(vsOn){buildVKeys('keysL',true);buildVKeys('keysR',false);drawVS()}else draw()};$('hintbtn').onclick=()=>{showHint=!showHint;$('hintbtn').textContent='提示音名：'+(showHint?'開':'關');draw();if(vsOn)drawVS()};
 $('file').onchange=async e=>{try{loadTracks(parse(await e.target.files[0].arrayBuffer()))}catch(err){notice(err.message)}};
-function loadSample(){ppq=480;let mel=[60,60,67,67,69,69,67,65,65,64,64,62,62,60];
- let bass=[48,55,53,55,48,55,53,55,48,55,53,55,48,43];
- loadTracks([mel.map((note,i)=>({tick:i*480,endTick:i*480+440,note,ch:0,vel:100,start:i*.5,end:i*.5+.46})),
-             bass.map((note,i)=>({tick:i*480,endTick:i*480+440,note,ch:1,vel:92,start:i*.5,end:i*.5+.46}))])}
+/* 預設譜兩首亂數（Chang 2026-12-29 定版）：開頁隨機抽一首，按「範例」換另一首。
+   兩首都是公版古典旋律的簡化版：
+   小星星入門（原範例）、給愛麗絲進階（貝多芬開頭 A 段）。
+   mel 每項 [音, 長度]，bass 每項 [音, 起始, 長度]，單位都是八分音符。 */
+const SAMPLE_SONGS=[
+ {name:'小星星',diff:'入門',unit:.25,
+  mel:[[60,2],[60,2],[67,2],[67,2],[69,2],[69,2],[67,4],[65,2],[65,2],[64,2],[64,2],[62,2],[62,2],[60,4]],
+  bass:[[48,0,2],[55,2,2],[53,4,2],[55,6,2],[48,8,2],[55,10,2],[53,12,2],[55,14,2],[48,16,2],[55,18,2],[53,20,2],[55,22,2],[48,24,2],[43,26,2]]},
+ {name:'給愛麗絲',diff:'進階',unit:.32,
+  mel:[[76,1],[75,1],[76,1],[75,1],[76,1],[71,1],[74,1],[72,1],
+       [69,2],[60,1],[64,1],[69,1],[71,2],[64,1],[68,1],[71,1],
+       [72,2],[64,1],[76,1],[75,1],[76,1],[75,1],[76,1],[71,1],[74,1],[72,1],
+       [69,2],[60,1],[64,1],[69,1],[71,2],[64,1],[72,1],[71,1],[69,3]],
+  bass:[[45,8,1],[52,9,1],[57,10,1],[40,13,1],[52,14,1],[56,15,1],
+        [45,18,1],[52,19,1],[57,20,1],[45,29,1],[52,30,1],[57,31,1],
+        [40,34,1],[52,35,1],[56,36,1],[45,39,1],[52,40,1],[57,41,1]]}
+];
+let lastSample=-1;
+function loadSample(){ppq=480;
+ let i;do{i=Math.floor(Math.random()*SAMPLE_SONGS.length)}while(SAMPLE_SONGS.length>1&&i===lastSample);
+ lastSample=i;let song=SAMPLE_SONGS[i],u=song.unit,t=0;
+ let mel=song.mel.map(([note,len])=>{let e={tick:t*240,endTick:(t+len)*240-40,note,ch:0,vel:100,start:t*u,end:(t+len)*u-.04};t+=len;return e});
+ let bass=song.bass.map(([note,st,len])=>({tick:st*240,endTick:(st+len)*240-40,note,ch:1,vel:92,start:st*u,end:(st+len)*u-.04}));
+ loadTracks([mel,bass]);
+ $('sample').textContent='範例：'+song.name+'（'+song.diff+'）';
+ $('sample').title='預設譜兩首亂數：小星星（入門）／給愛麗絲（進階），按一下換另一首';
+ notice('預設譜：'+song.name+'・'+song.diff+'（按「範例」換一首）')}
 $('sample').onclick=loadSample;
 function bindInput(){if(!midiAccess)return;let sel=$('in').value;midiAccess.inputs.forEach(i=>{i.onmidimessage=(sel&&sel!=='none'&&(sel==='all'||sel===i.id))?m=>{let [st,n,v]=m.data;if((st&0xF0)===0x90&&v>0)press(n)}:null})}
 const isMsSynth=name=>/microsoft|wavetable|gs\s*synth/i.test(name||'');
