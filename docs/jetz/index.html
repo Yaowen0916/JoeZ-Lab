@@ -1,19 +1,30 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
-<title>JetZ F-14主角機縮小60%版</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
+<title>JetZ F-14主角機（手機縱向版）</title>
 <style>
  html,body{margin:0;height:100%;background:#050914;color:#eaf2ff;font-family:"Microsoft JhengHei",system-ui,sans-serif;overflow:hidden}
- #wrap{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
- canvas{width:min(98vw,calc(96vh*1.5));aspect-ratio:3/2;background:#79b7e8;border-radius:10px;box-shadow:0 12px 50px #000c;touch-action:none}
- #hint{font-size:14px;opacity:.85;text-align:center;padding:0 8px}
+ #wrap{height:100vh;height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);box-sizing:border-box}
+ /* 手機縱向版：畫布固定 1:2 直向，flex:none 不被說明文字擠壓變形；寬度先扣掉說明文字高度再算 */
+ canvas{flex:0 0 auto;width:min(100vw,calc((100vh - 64px)*.5));width:min(100vw,calc((100dvh - 64px)*.5));height:auto;aspect-ratio:1/2;background:#79b7e8;border-radius:10px;box-shadow:0 12px 50px #000c;touch-action:none}
+ #hint{flex:0 0 auto;font-size:14px;opacity:.85;text-align:center;padding:0 8px}
+ /* 橫向螢幕：隱藏說明文字，畫布用滿高度保持 1:2 直向，兩側留黑邊不拉伸 */
+ @media (max-height:500px){
+  #wrap{gap:0}
+  #hint{display:none}
+  canvas{width:min(100vw,calc(100vh*.5));width:min(100vw,calc(100dvh*.5));border-radius:0}
+ }
+ /* 手機直向：畫布滿寬，說明文字縮小 */
+ @media (orientation:portrait) and (max-width:600px){
+  #hint{font-size:12px;line-height:1.5}
+ }
 </style></head><body>
-<div id="wrap"><canvas id="cv" width="960" height="640"></canvas>
-<div id="hint">JetZ F-14主角機縮小60%、後視、無尾端擾流板（敵機不變）｜方向鍵 / WASD 移動　Space / Z 射擊　Shift 後燃器　P 暫停　Enter 開始（手機拖曳移動、自動射擊）</div></div>
+<div id="wrap"><canvas id="cv" width="540" height="1080"></canvas>
+<div id="hint">JetZ 手機縱向版｜手機直向拖曳移動、自動射擊（方向鍵 / WASD 移動　Space 射擊　Shift 後燃器）</div></div>
 <script>
 "use strict";
 const cv=document.getElementById("cv"),ctx=cv.getContext("2d",{alpha:false,desynchronized:true});
-const W=960,H=640,HOR=238;
+const W=540,H=1080,HOR=380;
 const keys={};let touch=null;
 addEventListener("keydown",e=>{keys[e.code]=true;if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space"].includes(e.code))e.preventDefault();
  if(e.code==="Enter"&&state!=="play")startGame();
@@ -45,29 +56,29 @@ const sPow=()=>{beep(660,660,.08,"square",.06);setTimeout(()=>beep(990,990,.12,"
 let state="title",paused=false,frame=0,score=0,hi=0,wave=0,lives=3,combo=0,comboT=0;
 let shake=0,hitstop=0,flash=0,scroll=0,spawnT=0,diveT=0,waveMsg=0,scenery=0;
 let enemies=[],bullets=[],ebullets=[],parts=[],pops=[],powerups=[],clouds=[],stars=[];
-const P={x:W/2,y:H-118,vx:0,vy:0,tilt:0,fireCd:0,heat:0,over:false,inv:0,dual:0,dead:0};
+const P={x:W/2,y:H-150,vx:0,vy:0,tilt:0,fireCd:0,heat:0,over:false,inv:0,dual:0,dead:0};
 const SCENES=[
  {name:"海域",sky:["#2e6fd8","#9fd4f5"],far:"#5b8fc9",ground:"#1c6fb8",ground2:"#2f92d6",line:"#bfe8ff"},
  {name:"沙漠",sky:["#e88a3c","#f7d9a0"],far:"#c97b4a",ground:"#d9a45c",ground2:"#c28a42",line:"#fff0c8"},
  {name:"黃昏峽谷",sky:["#5b3a8c","#f2a65a"],far:"#7a4a6b",ground:"#8c5a3c",ground2:"#6e422a",line:"#ffd9a0"},
  {name:"雪原",sky:["#7fb2e0","#e8f4ff"],far:"#a9c6e4",ground:"#eef6ff",ground2:"#cfe2f2",line:"#ffffff"}];
-for(let i=0;i<26;i++)clouds.push({x:Math.random()*W,y:20+Math.random()*190,s:.5+Math.random()*1.4,v:.2+Math.random()*.5});
+for(let i=0;i<26;i++)clouds.push({x:Math.random()*W,y:30+Math.random()*250,s:.5+Math.random()*1.4,v:.2+Math.random()*.5});
 for(let i=0;i<70;i++)stars.push({x:Math.random()*W,y:Math.random()*HOR*.9,r:Math.random()*1.6+.4});
 
 function startGame(){audio();score=0;wave=0;lives=3;combo=0;enemies=[];bullets=[];ebullets=[];parts=[];pops=[];powerups=[];
- P.x=W/2;P.y=H-118;P.dual=0;P.inv=90;P.dead=0;P.heat=0;P.over=false;state="play";paused=false;nextWave();}
+ P.x=W/2;P.y=H-150;P.dual=0;P.inv=90;P.dead=0;P.heat=0;P.over=false;state="play";paused=false;nextWave();}
 function nextWave(){wave++;scenery=(wave-1)%SCENES.length;waveMsg=150;diveT=260;spawnT=0;
  // Galaga-style formation: 4 rows x 8, enters in arcs, then sways in formation
  const rows=[{type:"gold",hp:3,pts:400},{type:"wasp",hp:2,pts:200},{type:"bee",hp:1,pts:100},{type:"bee",hp:1,pts:100}];
  enemies=[];
  rows.forEach((row,r)=>{for(let c=0;c<8;c++){
   enemies.push({type:row.type,hp:row.hp,maxhp:row.hp,pts:row.pts,
-   slotX:W/2+(c-3.5)*86,slotY:92+r*52,x:c%2?-80:W+80,y:40+r*30,z:1,
+   slotX:W/2+(c-3.5)*58,slotY:160+r*60,x:c%2?-80:W+80,y:40+r*30,z:1,
    mode:"enter",t:-(r*8+c)*16,side:c%2?1:-1,phase:Math.random()*6.28,fireCd:200+Math.random()*300,flash:0,dive:null});
  }});
 }
 let swayCacheFrame=-1,swayCache=0;
-function formationPos(e){if(swayCacheFrame!==frame){swayCacheFrame=frame;swayCache=Math.sin(frame*.018)*34;}
+function formationPos(e){if(swayCacheFrame!==frame){swayCacheFrame=frame;swayCache=Math.sin(frame*.018)*24;}
  return{x:e.slotX+swayCache,y:e.slotY+Math.sin(frame*.03+e.phase)*5};}
 function explode(x,y,scale,big){const n=big?30:16; if(parts.length>240)parts.splice(0,parts.length-240);
  for(let i=0;i<n;i++){const a=Math.random()*6.28,sp=(Math.random()*3.4+.6)*scale;
@@ -80,17 +91,17 @@ function addScore(pts,x,y){combo++;comboT=150;const mul=1+Math.min(7,Math.floor(
 function killEnemy(e){const big=e.type==="gold";explode(e.x,e.y,e.z>0.6?0.75:1.5,big);
  addScore(e.mode==="dive"?e.pts*2:e.pts,e.x,e.y-14); // diving kills pay double, Galaga rule
  hitstop=big?7:4;shake=Math.min(14,shake+(big?9:5));flash=big?7:3;sBoom(big);
- if(big&&Math.random()<0.75&&!P.dual)powerups.push({x:e.x,y:e.y,vy:1.6,t:0});
- if(big&&Math.random()<0.4)powerups.push({x:e.x+24,y:e.y,vy:1.6,t:0,kind:"life"});}
+ if(big&&Math.random()<0.75&&!P.dual)powerups.push({x:e.x,y:e.y,vy:2.3,t:0});
+ if(big&&Math.random()<0.4)powerups.push({x:e.x+24,y:e.y,vy:2.3,t:0,kind:"life"});}
 function hurtPlayer(){if(P.inv>0||P.dead>0)return;
  if(P.dual){P.dual=0;P.inv=110;explode(P.x+32,P.y,1.1,false);shake=12;sBoom(false);
   pops.push({x:P.x,y:P.y-60,txt:"僚機損失!",life:70,c:"#ffd94d"});return;}
  lives--;explode(P.x,P.y,1.7,true);shake=16;flash=10;sBoom(true);combo=0;
- if(lives<0){state="over";hi=Math.max(hi,score);}else{P.dead=110;P.inv=220;P.x=W/2;P.y=H-118;}}
+ if(lives<0){state="over";hi=Math.max(hi,score);}else{P.dead=110;P.inv=220;P.x=W/2;P.y=H-150;}}
 
 function update(){
  frame++;
- clouds.forEach(c=>{c.x-=c.v*(1+(keys.ShiftLeft||keys.ShiftRight?2:0));if(c.x<-140){c.x=W+140;c.y=20+Math.random()*190;}});
+ clouds.forEach(c=>{c.x-=c.v*(1+(keys.ShiftLeft||keys.ShiftRight?2:0));if(c.x<-140){c.x=W+140;c.y=30+Math.random()*250;}});
  if(state!=="play"||paused)return;
  if(hitstop>0){hitstop--;updateParts();return;} // hit-stop: the punch
  const burner=(keys.ShiftLeft||keys.ShiftRight)&&!P.over;
@@ -106,15 +117,15 @@ function update(){
  if(keys.ArrowUp||keys.KeyW)my-=1; if(keys.ArrowDown||keys.KeyS)my+=1;
  if(touch){const dx=touch.x-P.x,dy=(touch.y-70)-P.y;mx=Math.max(-1,Math.min(1,dx/46));my=Math.max(-1,Math.min(1,dy/46));}
  const spd=burner?7.4:5.6;
- P.vx+=(mx*spd-P.vx)*.22;P.vy+=(my*spd*.78-P.vy)*.22;
- if(P.dead===0){P.x=Math.max(35,Math.min(W-35,P.x+P.vx));P.y=Math.max(HOR+120,Math.min(H-53,P.y+P.vy));}
+ P.vx+=(mx*spd-P.vx)*.22;P.vy+=(my*spd*.95-P.vy)*.22;
+ if(P.dead===0){P.x=Math.max(35,Math.min(W-35,P.x+P.vx));P.y=Math.max(HOR+150,Math.min(H-72,P.y+P.vy));}
  P.tilt+=(Math.max(-1,Math.min(1,P.vx/6))-P.tilt)*.18;
  // fire
  if(P.fireCd>0)P.fireCd--;
  const firing=keys.Space||keys.KeyZ||touch;
  if(firing&&P.fireCd===0&&P.dead===0){P.fireCd=burner?7:9;sShoot();
   const guns=P.dual?[-27,0,27]:[-10,10];
-  guns.forEach(gx=>bullets.push({x:P.x+gx,y:P.y-20,vy:burner?-17:-15,z:1}));
+  guns.forEach(gx=>bullets.push({x:P.x+gx,y:P.y-20,vy:burner?-22:-19,z:1}));
   parts.push({x:P.x,y:P.y-33,vx:0,vy:-2,life:5,max:5,r:9,c:"#fff3b0"});}
  // bullets fly into the distance and shrink
  bullets=bullets.filter(b=>{b.y+=b.vy;b.z=Math.max(.32,b.z-.012);return b.y>26;});
@@ -127,20 +138,20 @@ function update(){
   if(e.mode==="enter"){e.t++;if(e.t<0){e.x=e.side<0?-80:W+80;return;}
    const fp=formationPos(e),k=Math.min(1,e.t/95),ease=1-Math.pow(1-k,3);
    const sx=e.side<0?-80:W+80;
-   e.x=sx+(fp.x-sx)*ease+Math.sin(k*Math.PI)*e.side*-130;
+   e.x=sx+(fp.x-sx)*ease+Math.sin(k*Math.PI)*e.side*-70;
    e.y=30+(fp.y-30)*ease-Math.sin(k*Math.PI)*46;e.z=1;
    if(k>=1)e.mode="form";
   }else if(e.mode==="form"){const fp=formationPos(e);e.x=fp.x;e.y=fp.y;e.z=1;
    if(--e.fireCd<=0){e.fireCd=340+Math.random()*380-wave*14;
-    if(Math.random()<.55)ebullets.push({x:e.x,y:e.y+16,vx:(P.x-e.x)*.004,vy:3.4,z:.55});}
+    if(Math.random()<.55)ebullets.push({x:e.x,y:e.y+16,vx:(P.x-e.x)*.004,vy:4.4,z:.55});}
   }else if(e.mode==="dive"){const d=e.dive;d.t++;
    // loop out of formation, swoop at the player growing large, then climb back
-   const k=d.t/150;
+   const k=d.t/175;
    if(k<1){const swoop=Math.sin(k*Math.PI);
-    e.x=d.x0+(d.tx-d.x0)*k+Math.sin(k*6.28+d.dir*1.6)*120*(1-k)*swoop;
+    e.x=d.x0+(d.tx-d.x0)*k+Math.sin(k*6.28+d.dir*1.6)*78*(1-k)*swoop;
     e.y=d.y0+(H+70-d.y0)*Math.pow(k,1.25);
     e.z=1-swoop*.62; // nearer = bigger
-    if(d.t===52||d.t===86)ebullets.push({x:e.x,y:e.y+20*e.z,vx:(P.x-e.x)*.006,vy:4.6,z:.8});
+    if(d.t===52||d.t===86)ebullets.push({x:e.x,y:e.y+20*e.z,vx:(P.x-e.x)*.006,vy:5.6,z:.8});
     if(P.dead===0&&k>.55&&Math.abs(e.x-P.x)<33&&Math.abs(e.y-P.y)<28){hurtPlayer();e.hp=0;explode(e.x,e.y,1.4,false);}
    }else{e.mode="enter";e.t=0;e.side=e.x<W/2?-1:1;}
   }
@@ -183,7 +194,7 @@ function drawScene(){const s=SCENES[scenery];
  ctx.fillStyle=skyGrads[scenery];ctx.fillRect(0,0,W,HOR);
  if(scenery===2){ctx.fillStyle="#ffffffcc";stars.forEach(st=>ctx.fillRect(st.x,st.y,st.r,st.r));}
  // sun / moon
- ctx.fillStyle=scenery===2?"#ffe9c9":"#fff7d6";ctx.beginPath();ctx.arc(W*.78,74,scenery===2?24:34,0,6.29);ctx.fill();
+ ctx.fillStyle=scenery===2?"#ffe9c9":"#fff7d6";ctx.beginPath();ctx.arc(W*.80,104,scenery===2?24:34,0,6.29);ctx.fill();
  // far mountains, parallax with player
  const px=(P.x-W/2)*-.05;
  ctx.fillStyle=s.far;ctx.beginPath();ctx.moveTo(-60,HOR);
@@ -356,10 +367,10 @@ function draw(){ctx.save();
  ctx.restore();
  // HUD
  ctx.fillStyle="#0a1428cc";ctx.fillRect(0,0,W,42);
- ctx.fillStyle="#fff";ctx.font="bold 19px sans-serif";ctx.textAlign="left";
- ctx.fillText("SCORE "+score,16,28);
+ ctx.fillStyle="#fff";ctx.font="bold 17px sans-serif";ctx.textAlign="left";
+ ctx.fillText("SCORE "+score,12,28);
  ctx.textAlign="center";ctx.fillText("WAVE "+Math.max(1,wave)+"　"+SCENES[scenery].name,W/2,28);
- ctx.textAlign="right";ctx.fillText("HI "+Math.max(hi,score),W-16,28);
+ ctx.textAlign="right";ctx.fillText("HI "+Math.max(hi,score),W-12,28);
  ctx.textAlign="left";ctx.font="bold 17px sans-serif";
  ctx.fillText("殘機 "+"✈".repeat(Math.max(0,lives)),16,H-14);
  if(combo>=3){ctx.fillStyle="#ffd94d";ctx.textAlign="right";
@@ -376,21 +387,22 @@ function draw(){ctx.save();
  if(paused){ctx.fillStyle="#000a";ctx.fillRect(0,0,W,H);ctx.fillStyle="#fff";
   ctx.font="bold 42px sans-serif";ctx.textAlign="center";ctx.fillText("暫停",W/2,H/2);}
  if(state==="title"){ctx.fillStyle="#04102acc";ctx.fillRect(0,0,W,H);
-  ctx.textAlign="center";ctx.fillStyle="#ffd94d";ctx.font="bold 92px sans-serif";ctx.fillText("JetZ",W/2,190);
-  ctx.fillStyle="#fff";ctx.font="bold 24px sans-serif";
-  ctx.fillText("F-14主角機 × 蜂群編隊（敵機不變）",W/2,246);
-  ctx.font="19px sans-serif";
-  ctx.fillText("敵機列隊在前方，輪流俯衝撲向你；俯衝中擊落分數加倍",W/2,300);
-  ctx.fillText("方向鍵 / WASD 移動　Space 射擊　Shift 後燃器",W/2,338);
-  ctx.fillText("金色領隊掉「雙」：雙機合體，火力加倍",W/2,372);
+  ctx.textAlign="center";ctx.fillStyle="#ffd94d";ctx.font="bold 96px sans-serif";ctx.fillText("JetZ",W/2,250);
+  ctx.fillStyle="#fff";ctx.font="bold 23px sans-serif";
+  ctx.fillText("F-14主角機 × 蜂群編隊",W/2,322);
+  ctx.font="18px sans-serif";
+  ctx.fillText("敵機列隊在前方，輪流俯衝撲向你",W/2,402);
+  ctx.fillText("俯衝中擊落，分數加倍",W/2,440);
+  ctx.fillText("手機拖曳移動、自動射擊",W/2,502);
+  ctx.fillText("金色領隊掉「雙」：雙機合體",W/2,540);
   if(frame%70<46){ctx.fillStyle="#8dff9a";ctx.font="bold 27px sans-serif";
-   ctx.fillText("按 Enter 出擊",W/2,452);}
-  drawJet(W/2,545,Math.sin(frame*.03)*.35,.875,true,true);}
+   ctx.fillText("點畫面出擊",W/2,642);}
+  drawJet(W/2,842,Math.sin(frame*.03)*.35,.875,true,true);}
  if(state==="over"){ctx.fillStyle="#20060acc";ctx.fillRect(0,0,W,H);
-  ctx.textAlign="center";ctx.fillStyle="#ff8a7a";ctx.font="bold 58px sans-serif";ctx.fillText("MISSION END",W/2,250);
+  ctx.textAlign="center";ctx.fillStyle="#ff8a7a";ctx.font="bold 50px sans-serif";ctx.fillText("MISSION END",W/2,420);
   ctx.fillStyle="#fff";ctx.font="bold 26px sans-serif";
-  ctx.fillText("SCORE "+score+"　WAVE "+wave,W/2,320);
-  if(frame%70<46){ctx.fillStyle="#8dff9a";ctx.fillText("按 Enter 再出擊",W/2,400);}}
+  ctx.fillText("SCORE "+score+"　WAVE "+wave,W/2,510);
+  if(frame%70<46){ctx.fillStyle="#8dff9a";ctx.fillText("點畫面再出擊",W/2,620);}}
 }
 function loop(){update();draw();requestAnimationFrame(loop);}
 loop();
