@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover">
-<title>JetZ F-14主角機（手機縱向版）</title>
+<title>JetZ（本地版）</title>
 <style>
  html,body{margin:0;height:100%;background:#050914;color:#eaf2ff;font-family:"Microsoft JhengHei",system-ui,sans-serif;overflow:hidden}
  #wrap{height:100vh;height:100dvh;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);box-sizing:border-box}
@@ -20,7 +20,7 @@
  }
 </style></head><body>
 <div id="wrap"><canvas id="cv" width="540" height="1080"></canvas>
-<div id="hint">JetZ 手機縱向版｜手機直向拖曳移動、自動射擊（方向鍵 / WASD 移動　Space 射擊　Shift 後燃器）</div></div>
+<div id="hint">拖曳／方向鍵移動　按住 JetZ 集氣</div></div>
 <script>
 "use strict";
 const cv=document.getElementById("cv"),ctx=cv.getContext("2d",{alpha:false,desynchronized:true});
@@ -28,11 +28,18 @@ const W=540,H=1080,HOR=380;
 const keys={};let touch=null;
 addEventListener("keydown",e=>{keys[e.code]=true;if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight","Space"].includes(e.code))e.preventDefault();
  if(e.code==="Enter"&&state!=="play")startGame();
+ if(e.code==="KeyZ"&&!e.repeat&&beginCharge())chargeKey=e.code; // Chang 2027-01-01：改 Z 按住集氣
  if(e.code==="KeyP"&&state==="play")paused=!paused;});
-addEventListener("keyup",e=>keys[e.code]=false);
-cv.addEventListener("pointerdown",e=>{const r=cv.getBoundingClientRect();touch={x:(e.clientX-r.left)/r.width*W,y:(e.clientY-r.top)/r.height*H};if(state!=="play")startGame();});
-cv.addEventListener("pointermove",e=>{if(!touch)return;const r=cv.getBoundingClientRect();touch.x=(e.clientX-r.left)/r.width*W;touch.y=(e.clientY-r.top)/r.height*H;});
-addEventListener("pointerup",()=>touch=null);
+addEventListener("keyup",e=>{keys[e.code]=false;
+ if(e.code===chargeKey){chargeKey=null;chargePad=false;cancelCharge();}}); // 集氣未滿放開＝中斷；無僚機時中斷機縮小變僚機、不回復 1UP
+cv.addEventListener("pointerdown",e=>{const r=cv.getBoundingClientRect();const px=(e.clientX-r.left)/r.width*W,py=(e.clientY-r.top)/r.height*H;
+ if(state==="play"&&px>W-124&&py>H-124){audio();if(beginCharge())chargePointerId=e.pointerId;return;} // 右下 JetZ 鈕按住集氣，不觸發拖曳
+ touch={x:px,y:py,id:e.pointerId};if(state!=="play")startGame();});
+cv.addEventListener("pointermove",e=>{if(!touch||e.pointerId!==touch.id)return;const r=cv.getBoundingClientRect();touch.x=(e.clientX-r.left)/r.width*W;touch.y=(e.clientY-r.top)/r.height*H;});
+function releasePointer(e){if(e.pointerId===chargePointerId){chargePointerId=null;cancelCharge();} // 未滿放開中斷；無僚機時中斷機縮小變僚機
+ if(touch&&e.pointerId===touch.id)touch=null;}
+addEventListener("pointerup",releasePointer);
+addEventListener("pointercancel",releasePointer);
 
 // ---- sound (synth, no assets) ----
 let AC=null;
@@ -56,7 +63,68 @@ const sPow=()=>{beep(660,660,.08,"square",.06);setTimeout(()=>beep(990,990,.12,"
 let state="title",paused=false,frame=0,score=0,hi=0,wave=0,lives=3,combo=0,comboT=0;
 let shake=0,hitstop=0,flash=0,scroll=0,spawnT=0,diveT=0,waveMsg=0,scenery=0;
 let enemies=[],bullets=[],ebullets=[],parts=[],pops=[],powerups=[],clouds=[],stars=[];
-const P={x:W/2,y:H-150,vx:0,vy:0,tilt:0,fireCd:0,heat:0,over:false,inv:0,dual:0,dead:0};
+const DROP_MIN_WAVE=21; // 掉寶率觸底波次：0.75/0.40 每波乘0.92，WAVE21 同時低於僚機15%、1UP8%下限
+// 女王蜂三階段（Chang 2027-01-01）：第7波黃頭小女王、第14波紫頭小女王先預演，
+// 第21波掉寶率觸底時雙頭大女王登場；小女王擊破進下一波，只有雙頭大女王擊破才通關。
+const QUEEN_STAGES={
+ 7:{variant:"yellow",name:"黃頭小女王蜂",hp:70,pts:5000,size:.68,slotY:238,ramDamage:20,
+    fan:5,fanStep:.27,atk:150,enrageAtk:112,summonCap:4,summonCd:560,enrageSummonCd:430,
+    swoopCd:680,enrageSwoopCd:480,swoopDepth:168,enrageSwoopDepth:205,amp:66,enrageAmp:80,
+    bar:"#ffd23f",glow:["rgba(255,210,63,.30)","rgba(255,150,40,.14)","rgba(255,210,63,0)"]},
+ 14:{variant:"purple",name:"紫頭小女王蜂",hp:110,pts:10000,size:.82,slotY:244,ramDamage:25,
+    fan:7,fanStep:.24,atk:140,enrageAtk:102,summonCap:5,summonCd:520,enrageSummonCd:400,
+    swoopCd:620,enrageSwoopCd:440,swoopDepth:192,enrageSwoopDepth:235,amp:74,enrageAmp:90,
+    bar:"#b06ee8",glow:["rgba(176,110,232,.32)","rgba(109,47,160,.16)","rgba(176,110,232,0)"]},
+ 21:{variant:"double",name:"雙頭大女王蜂",hp:160,pts:20000,size:1,slotY:252,ramDamage:30,
+    fan:7,fanStep:.24,atk:132,enrageAtk:92,summonCap:6,summonCd:480,enrageSummonCd:360,
+    swoopCd:540,enrageSwoopCd:360,swoopDepth:214,enrageSwoopDepth:272,amp:82,enrageAmp:98,
+    bar:"#e7549b",glow:["rgba(231,84,155,.34)","rgba(75,29,122,.18)","rgba(231,84,155,0)"]}};
+function queenStageForWave(w){return w>=DROP_MIN_WAVE?QUEEN_STAGES[21]:QUEEN_STAGES[w]||null;}
+const FINAL_SINGLE_HEAD_JETZ_HITS=6; // 最終單頭可靠六次 JetZ 滅掉（Chang 2027-01-01）
+function queenJetZLeft(e){return Math.max(0,Math.ceil(e.hp/e.cfg.ramDamage));}
+// 合體動畫（Chang 2027-01-01「21左右女王合體放大雙頭動畫」）：約3秒、期間不攻擊也不受傷。
+// 左紫頭、右黃頭，對應雙頭大女王左女王頭／右蜂王頭，合體後頭不換邊。
+const QUEEN_MERGE_FRAMES=180;
+function queenMergePose(e){const t=Math.min(QUEEN_MERGE_FRAMES,e.mergeT||0);
+ const clamp01=v=>Math.max(0,Math.min(1,v)),ease=v=>1-Math.pow(1-clamp01(v),3);
+ const enter=ease(t/65),converge=ease((t-65)/60),fuse=ease((t-125)/25),settle=ease((t-150)/30);
+ const off=285+(132-285)*enter+(18-132)*converge+(0-18)*fuse;
+ const yOff=-92+64*enter+28*converge;
+ const bob=Math.sin(t*.16)*4*(1-fuse);
+ const leftSize=.82+.06*converge+.06*fuse,rightSize=.68+.10*converge+.10*fuse;
+ return{t,progress:t/QUEEN_MERGE_FRAMES,
+  left:{x:e.x-off,y:e.y+yOff+bob,size:leftSize,alpha:1-fuse*.88},
+  right:{x:e.x+off,y:e.y+yOff-bob,size:rightSize,alpha:1-fuse*.88},
+  double:{x:e.x,y:e.y,size:.78+.28*fuse-.06*settle,alpha:fuse},
+  converge,fuse};}
+let ram=null; // JetZ 僚機 {x,y,t,scale,charging,source}：按住集氣放大，滿格才發射；未滿中斷時，無僚機的中斷機縮小變僚機
+let shrinkWing=null; // 中斷機縮小變僚機 {x,y,t,fromScale,side}：由集氣放大尺寸縮回僚機尺寸，完成才算僚機
+let lifeAnim=null; // 發動消耗殘機的動畫 {t,slot}：一架白飛機變紅再消失
+let chargePointerId=null,chargeKey=null,chargePad=false; // 正在按住集氣的那根手指/那顆鍵/搖桿鈕
+const RAM_GROW=60; // 集氣幀數（約1秒）：.47→1.41 放大到三倍、滿格才衝，留得出放開中斷的時間
+// 背景速度（Chang 2027-01-01：太快，調慢）：只調背景，不動敵機／子彈／主角速度。
+// 地面捲動約降為原來 45%：巡航 7→3.2、前進 12→5.5、後退 2→0.9、衝撞 44→20；
+// 衝撞仍約為巡航 6 倍，速度特效保留。雲速降為 55%。
+const BG={cruise:3.2,throttle:2.3,ram:20,cloud:.55};
+let bgDt=1,lastT=0; // 背景以 60fps 為基準換算，120Hz 螢幕不會再快一倍
+const P={x:W/2,y:H-150,vx:0,vy:0,tilt:0,fireCd:0,heat:0,over:false,inv:0,dual:0,dead:0,throttle:0}; // throttle: 1 前進噴火 / 0 巡航 / -1 後退熄火
+// 僚機左右甩動（Chang 2027-01-01）：僚機不再固定右側，有慣性彈簧跟隨；
+// 主角往右衝，僚機被甩到左方；往左衝，甩到右方；停下後留在那一側，下次反向移動再甩回來。
+// 穿越主角後方時稍微下沉，避免與主角重疊。射擊、受彈判定、集氣位置都跟著僚機實際位置。
+// 僚機位置往下一點（Chang 2027-01-01）：常駐高度由主角下方 15 改為 34，約往下 19。
+const WING_DY=34;
+const WING={x:W/2+73,y:H-150+WING_DY,vx:0,vy:0,side:1,tilt:0};
+function updateWingman(){if(!P.dual||P.dead>0)return;
+ if(!(ram&&ram.charging&&ram.source==="dual")){ // 集氣中不換邊，專心放大
+  if(P.vx>4.2)WING.side=-1;else if(P.vx<-4.2)WING.side=1;} // 要真的衝起來才甩，小點方向鍵不換邊
+ const slotX=P.x+73*WING.side;
+ const cross=1-Math.min(1,Math.abs(WING.x-P.x)/73); // 正在穿越主角後方時下沉
+ const slotY=P.y+WING_DY+26*cross;
+ WING.vx+=(slotX-WING.x)*.06+(P.vx-WING.vx)*.08;WING.vx*=.86;
+ WING.vy+=(slotY-WING.y)*.07+(P.vy-WING.vy)*.08;WING.vy*=.86;
+ WING.x+=WING.vx;WING.y+=WING.vy;
+ if(WING.x<30){WING.x=30;WING.vx*=.4;}if(WING.x>W-30){WING.x=W-30;WING.vx*=.4;}
+ WING.tilt+=(Math.max(-1,Math.min(1,(WING.vx-P.vx)/7))*.9+P.tilt*.35-WING.tilt)*.2;}
 const SCENES=[
  {name:"海域",sky:["#2e6fd8","#9fd4f5"],far:"#5b8fc9",ground:"#1c6fb8",ground2:"#2f92d6",line:"#bfe8ff"},
  {name:"沙漠",sky:["#e88a3c","#f7d9a0"],far:"#c97b4a",ground:"#d9a45c",ground2:"#c28a42",line:"#fff0c8"},
@@ -66,8 +134,18 @@ for(let i=0;i<26;i++)clouds.push({x:Math.random()*W,y:30+Math.random()*250,s:.5+
 for(let i=0;i<70;i++)stars.push({x:Math.random()*W,y:Math.random()*HOR*.9,r:Math.random()*1.6+.4});
 
 function startGame(){audio();score=0;wave=0;lives=3;combo=0;enemies=[];bullets=[];ebullets=[];parts=[];pops=[];powerups=[];
- P.x=W/2;P.y=H-150;P.dual=0;P.inv=90;P.dead=0;P.heat=0;P.over=false;state="play";paused=false;nextWave();}
+ P.x=W/2;P.y=H-150;P.vx=0;P.vy=0;P.dual=0;WING.x=W/2+73;WING.y=H-150+WING_DY;WING.vx=0;WING.vy=0;WING.side=1;WING.tilt=0;P.inv=90;P.dead=0;P.heat=0;P.over=false;P.throttle=0;ram=null;shrinkWing=null;lifeAnim=null;chargePointerId=null;chargeKey=null;chargePad=false;state="play";paused=false;nextWave();}
 function nextWave(){wave++;scenery=(wave-1)%SCENES.length;waveMsg=150;diveT=260;spawnT=0;
+ const qs=queenStageForWave(wave);
+ if(qs){ // 女王蜂關：7黃頭小女王／14紫頭小女王／21雙頭大女王，不出一般編隊
+  enemies=[{type:"queen",variant:qs.variant,name:qs.name,cfg:qs,hp:qs.hp,maxhp:qs.hp,pts:qs.pts,
+   slotX:W/2,slotY:qs.slotY,x:W/2,y:qs.variant==="double"?qs.slotY:-150,z:1,
+   mode:qs.variant==="double"?"merge":"bossenter",mergeT:0,mergeFlash:false,
+   heads:qs.variant==="double"?{left:{hp:45,maxhp:45,alive:true},right:{hp:35,maxhp:35,alive:true}}:null,
+   headGone:null,headRewarded:false,
+   t:0,side:1,phase:0,fireCd:170,flash:0,dive:null,
+   atk:qs.atk,summon:qs.summonCd,swoopT:qs.swoopCd,swoop:0,tx:W/2}];
+  ebullets=[];beep(180,60,.7,"sawtooth",.09);setTimeout(()=>beep(240,70,.6,"sawtooth",.08),260);return;}
  // Galaga-style formation: 4 rows x 8, enters in arcs, then sways in formation
  const rows=[{type:"gold",hp:3,pts:400},{type:"wasp",hp:2,pts:200},{type:"bee",hp:1,pts:100},{type:"bee",hp:1,pts:100}];
  enemies=[];
@@ -88,26 +166,132 @@ function explode(x,y,scale,big){const n=big?30:16; if(parts.length>240)parts.spl
 }
 function addScore(pts,x,y){combo++;comboT=150;const mul=1+Math.min(7,Math.floor(combo/6));const v=pts*mul;score+=v;
  pops.push({x,y,txt:"+"+v+(mul>1?" x"+mul:""),life:52,c:mul>2?"#ffd94d":"#ffffff"});}
-function killEnemy(e){const big=e.type==="gold";explode(e.x,e.y,e.z>0.6?0.75:1.5,big);
+// 只有黃色領隊發放獎勵（Chang 2027-01-01）：紅、綠敵人永遠不掉道具；
+// 越到後面關卡掉寶率逐漸降低，每波乘 0.92，保留下限不歸零（僚機最低 15%、1UP 最低 8%）。
+// 出現僚機後不再出現「雙」獎勵（Chang 2027-01-01）：有僚機或中斷機縮小變僚機中，黃色領隊只可能掉 1UP，場上既有「雙」也移除；僚機損失後才恢復掉落。
+function dropRates(){const decay=Math.pow(0.92,Math.max(0,wave-1));
+ return{wing:Math.max(0.15,0.75*decay),life:Math.max(0.08,0.40*decay)};}
+function dropAtMinimum(){const r=dropRates();return r.wing<=0.15&&r.life<=0.08;} // WAVE21 起兩者同時觸底
+function killEnemy(e,noDrop){const queen=e.type==="queen",big=e.type==="gold"||queen;
+ explode(e.x,e.y,queen?3.2*e.cfg.size:e.z>0.6?0.75:1.5,big);
+ if(queen){explode(e.x-50*e.cfg.size,e.y+20*e.cfg.size,1.8*e.cfg.size,true);
+  explode(e.x+50*e.cfg.size,e.y+20*e.cfg.size,1.8*e.cfg.size,true);shake=18;flash=12;}
  addScore(e.mode==="dive"?e.pts*2:e.pts,e.x,e.y-14); // diving kills pay double, Galaga rule
- hitstop=big?7:4;shake=Math.min(14,shake+(big?9:5));flash=big?7:3;sBoom(big);
- if(big&&Math.random()<0.75&&!P.dual)powerups.push({x:e.x,y:e.y,vy:2.3,t:0});
- if(big&&Math.random()<0.4)powerups.push({x:e.x+24,y:e.y,vy:2.3,t:0,kind:"life"});}
+ if(!noDrop){hitstop=big?7:4;flash=big?7:3;} shake=Math.min(14,shake+(big?9:5));sBoom(big);
+ if(queen){ebullets=[];enemies.forEach(m=>{if(m!==e&&m.hp>0){m.hp=0;explode(m.x,m.y,1,false);}});
+  hi=Math.max(hi,score);
+  if(e.variant==="double"){state="clear";} // 只有雙頭大女王擊破才通關
+  else pops.push({x:W/2,y:430,txt:e.name+"擊破!",life:110,c:"#ffd94d"}); // 小女王擊破後由 alive==0 進下一波
+  return;} // 女王蜂不掉道具（獎勵仍只有黃色領隊）
+ if(!noDrop&&big){const r=dropRates();
+  if(Math.random()<r.wing&&!P.dual&&!shrinkWing)powerups.push({x:e.x,y:e.y,vy:2.3,t:0});
+  if(Math.random()<r.life)powerups.push({x:e.x+24,y:e.y,vy:2.3,t:0,kind:"life"});}}
+// 僚機碰上敵人子彈也會受損（Chang 2027-01-01）：子彈在僚機位置被擋下，僚機爆掉損失，
+ // 主角不扣命；集氣中的僚機被打中，集氣中斷、僚機照樣損失，不另外扣殘機。發射衝撞中的僚機已是犧牲出擊，不再被子彈攔下。
+function damageWingman(x,y,scale){if(!P.dual)return false;
+ const wasCharging=!!(ram&&ram.charging&&ram.source==="dual");
+ P.dual=0;explode(x,y,Math.max(.9,scale*1.8),false);shake=Math.max(shake,12);flash=Math.max(flash,4);sBoom(false);
+ if(wasCharging){ram=null;chargePointerId=null;chargeKey=null;chargePad=false;P.heat=0;P.over=false;} // 集氣中斷，不進冷卻、不扣殘機
+ P.inv=Math.max(P.inv,45); // 短暫無敵，避免同一波子彈連鎖打主角
+ pops.push({x,y:y-58,txt:wasCharging?"僚機受損! 集氣中斷":"僚機受損!",life:75,c:"#ffd94d"});
+ return true;}
+// 無僚機 JetZ 集氣中斷（Chang 2027-01-01 更正）：集氣未滿、尚未發動就中斷，
+// 不回復 1UP（殘機照扣、白飛機變紅消失）；中斷的那台不消失，縮小變成僚機；不進冷卻。
+// 放開按鍵／手指、集氣機被敵彈打中都算中斷；有僚機時放開仍是免費取消、僚機保留。
+const SHRINK_FRAMES=24; // 中斷機縮小到僚機尺寸約 0.4 秒，看得出縮小過程
+function interruptLifeCharge(x,y,scale,hit=false){if(!(ram&&ram.charging&&ram.source==="life")||lives<=0)return false;
+ lives--;lifeAnim={t:0,slot:Math.max(0,lives)}; // 不回復 1UP
+ const fromScale=Math.max(.47,scale||ram.scale);
+ ram=null;chargePointerId=null;chargeKey=null;chargePad=false;P.heat=0;P.over=false;
+ shrinkWing={x,y,t:0,fromScale,scale:fromScale,side:x<P.x?-1:1}; // 同一台縮小變僚機，不另外補一台
+ WING.x=x;WING.y=y;WING.vx=P.vx;WING.vy=0;WING.side=shrinkWing.side;WING.tilt=0;
+ parts.push({x,y,vx:0,vy:0,life:16,max:16,r:34,c:"ring"});
+ if(hit){shake=Math.max(shake,10);flash=Math.max(flash,4);sHit();P.inv=Math.max(P.inv,45);}
+ else{P.inv=Math.max(P.inv,30);beep(760,320,.22,"sine",.055);}
+ pops.push({x:P.x,y:P.y-70,txt:"JetZ 中斷! 縮小變僚機",life:85,c:"#8dff9a"});
+ return true;}
+function updateShrinkWing(){if(!shrinkWing)return;
+ shrinkWing.t++;const k=Math.min(1,shrinkWing.t/SHRINK_FRAMES),ease=1-Math.pow(1-k,3);
+ const slotX=P.x+73*shrinkWing.side,slotY=P.y+WING_DY;
+ shrinkWing.x+=(slotX-shrinkWing.x)*(.10+.16*ease);
+ shrinkWing.y+=(slotY-shrinkWing.y)*(.10+.16*ease);
+ shrinkWing.scale=shrinkWing.fromScale+(.47-shrinkWing.fromScale)*ease; // 放大尺寸縮回僚機尺寸
+ WING.x=shrinkWing.x;WING.y=shrinkWing.y;WING.side=shrinkWing.side;
+ WING.tilt+=(P.tilt*.35-WING.tilt)*.2;
+ if(k>=1){P.dual=1;WING.x=slotX;WING.y=slotY;WING.vx=P.vx;WING.vy=0;WING.tilt=P.tilt*.35;
+  parts.push({x:WING.x,y:WING.y,vx:0,vy:0,life:12,max:12,r:24,c:"ring"});
+  shrinkWing=null;}}
 function hurtPlayer(){if(P.inv>0||P.dead>0)return;
- if(P.dual){P.dual=0;P.inv=110;explode(P.x+32,P.y,1.1,false);shake=12;sBoom(false);
+ if(ram&&ram.charging)cancelCharge(false); // 集氣中受擊先中斷；無僚機時中斷機縮小變僚機並替主角擋下
+ if(shrinkWing){const sx=shrinkWing.x,sy=shrinkWing.y;shrinkWing=null;P.inv=110;
+  explode(sx,sy,1.1,false);shake=12;sBoom(false);
+  pops.push({x:P.x,y:P.y-60,txt:"僚機損失!",life:70,c:"#ffd94d"});return;}
+ if(P.dual){P.dual=0;P.inv=110;explode(WING.x,WING.y,1.1,false);shake=12;sBoom(false);
   pops.push({x:P.x,y:P.y-60,txt:"僚機損失!",life:70,c:"#ffd94d"});return;}
  lives--;explode(P.x,P.y,1.7,true);shake=16;flash=10;sBoom(true);combo=0;
  if(lives<0){state="over";hi=Math.max(hi,score);}else{P.dead=110;P.inv=220;P.x=W/2;P.y=H-150;}}
+// JetZ（Chang 2027-01-01 定版）：按住集氣，僚機原地放大三倍，滿格才發射往前衝、撞壞前方全部蜜蜂、僚機損失；
+// 無僚機以一架殘機充當僚機，發動時生命值一架白飛機動畫變紅消失，按鈕只寫 JetZ。
+// 集氣未滿中斷：有僚機放開免費取消、僚機保留；無僚機不回復 1UP，中斷機縮小變僚機、不進冷卻。
+// 主角機最後一台（殘機 0）無法 JetZ，有僚機也擋下。
+function beginCharge(){if(state!=="play"||paused||P.dead>0||ram||shrinkWing)return false;
+ if(P.over){pops.push({x:P.x,y:P.y-64,txt:"JetZ 冷卻中",life:50,c:"#ffb340"});return false;}
+ if(lives<=0){pops.push({x:P.x,y:P.y-64,txt:"最後一台，無法 JetZ",life:70,c:"#ff8a7a"});beep(220,110,.18,"square",.06);return false;}
+ ram={x:P.dual?WING.x:P.x+73,y:P.dual?WING.y:P.y+WING_DY,t:0,scale:.47,startY:P.dual?WING.y:P.y+WING_DY,charging:true,source:P.dual?"dual":"life",targets:new Set()};
+ P.heat=0;shake=Math.max(shake,2); // 開始集氣；滿格發動或無僚機中斷時才扣殘機
+ beep(260,520,.18,"sine",.045);return true;}
+function cancelCharge(show=true){if(!ram||!ram.charging)return;
+ if(ram.source==="life"&&interruptLifeCharge(ram.x,ram.y,ram.scale,false))return; // 未發動中斷：不回復 1UP，縮小變僚機
+ const x=ram.x,y=ram.y;ram=null;chargePointerId=null;chargeKey=null;chargePad=false;P.heat=0;P.over=false;
+ parts.push({x,y,vx:0,vy:0,life:14,max:14,r:30,c:"ring"}); // 有僚機集氣散掉，僚機保留
+ for(let i=0;i<12;i++){const a=i/12*6.28;
+  parts.push({x:x+Math.cos(a)*26,y:y+Math.sin(a)*19,vx:Math.cos(a)*2.2,vy:Math.sin(a)*1.6,life:16,max:16,r:2.2,c:"charge"});}
+ if(show){pops.push({x:P.x,y:P.y-70,txt:"JetZ 取消",life:55,c:"#bdf0ff"});beep(700,240,.16,"sine",.05);}}
+function launchRam(){if(!ram||!ram.charging)return;
+ ram.charging=false;ram.t=RAM_GROW;ram.scale=1.41;
+ ram.targets=new Set(enemies.filter(e=>e.hp>0&&e.mode!=="merge"&&(e.mode!=="dive"||e.y<P.y+15))); // 只撞發動當下前方蜂群，新波不連鎖；合體中的女王不列入
+ if(ram.source==="dual"&&P.dual){P.dual=0;pops.push({x:P.x,y:P.y-70,txt:"僚機 JetZ!",life:70,c:"#ffd94d"});}
+ else{lives--;lifeAnim={t:0,slot:Math.max(0,lives)}; // 生命值一架白飛機變紅消失
+  pops.push({x:P.x,y:P.y-70,txt:"JetZ!",life:70,c:"#ffd94d"});}
+ P.heat=100;P.over=true;chargePointerId=null;chargeKey=null;chargePad=false;
+ shake=Math.max(shake,8);flash=Math.max(flash,5);
+ noise(.8,.35,1800);beep(300,1800,.55,"sawtooth",.07);}
+
+// 搖桿（Chang 2027-01-01）：Xbox 走 standard mapping（左搖桿／十字鍵移動、A 或 RT 射擊、
+// 按住 B 或 RB 集氣、Start 開始／暫停）；SOL-R1 與 Viper grip 走 raw 軸／按鈕，不套 Xbox 編號，
+// 軸 0／1 移動、Button 1 扳機射擊、按住 Button 2 集氣。封面不強調，操作方式照常列。
+const PAD={x:0,y:0,fire:false,prevFire:false,prevCharge:false,prevStart:false};
+function pollGamepad(){PAD.x=0;PAD.y=0;PAD.fire=false;let charge=false,start=false;
+ let pads=[];try{pads=(typeof navigator!=="undefined"&&navigator.getGamepads)?navigator.getGamepads():[];}catch(e){pads=[];} // 預覽環境 getGamepads 可能丟例外，不可拖垮畫面
+ for(const gp of pads){if(!gp||!gp.connected)continue;
+  const dz=v=>Math.abs(v)<.18?0:v; // 死區，避免搖桿漂移
+  PAD.x+=dz(gp.axes[0]||0);PAD.y+=dz(gp.axes[1]||0);
+  const b=i=>!!(gp.buttons[i]&&(gp.buttons[i].pressed||gp.buttons[i].value>.35));
+  if(gp.mapping==="standard"){ // Xbox
+   if(b(14))PAD.x-=1;if(b(15))PAD.x+=1;if(b(12))PAD.y-=1;if(b(13))PAD.y+=1;
+   if(b(0)||b(7))PAD.fire=true; // A / RT 射擊
+   if(b(1)||b(5))charge=true; // 按住 B / RB 集氣
+   if(b(9))start=true; // Start
+  }else{ // SOL-R1 / Viper raw
+   if(b(0))PAD.fire=true; // Button 1 扳機射擊
+   if(b(1))charge=true; // 按住 Button 2 集氣
+  }}
+ PAD.x=Math.max(-1,Math.min(1,PAD.x));PAD.y=Math.max(-1,Math.min(1,PAD.y));
+ if(start&&!PAD.prevStart){if(state!=="play")startGame();else paused=!paused;}
+ if(PAD.fire&&!PAD.prevFire&&state!=="play")startGame();
+ if(charge&&!PAD.prevCharge&&beginCharge())chargePad=true; // 按下開始集氣
+ if(!charge&&PAD.prevCharge&&chargePad){chargePad=false;cancelCharge();} // 未滿放開中斷，與鍵盤／觸控同規則
+ PAD.prevFire=PAD.fire;PAD.prevCharge=charge;PAD.prevStart=start;}
 
 function update(){
- frame++;
- clouds.forEach(c=>{c.x-=c.v*(1+(keys.ShiftLeft||keys.ShiftRight?2:0));if(c.x<-140){c.x=W+140;c.y=30+Math.random()*250;}});
+ frame++;pollGamepad();
+ clouds.forEach(c=>{c.x-=c.v*BG.cloud*bgDt;if(c.x<-140){c.x=W+140;c.y=30+Math.random()*250;}});
  if(state!=="play"||paused)return;
  if(hitstop>0){hitstop--;updateParts();return;} // hit-stop: the punch
- const burner=(keys.ShiftLeft||keys.ShiftRight)&&!P.over;
- if(burner){P.heat=Math.min(100,P.heat+0.9);if(P.heat>=100)P.over=true;}
+ if(lifeAnim&&++lifeAnim.t>55)lifeAnim=null; // 白飛機變紅消失動畫約0.9秒
+ if(ram)P.heat=ram.charging?Math.round(ram.t/RAM_GROW*100):100; // 集氣進度只顯示在 JetZ 鈕外圈；P.heat 供冷卻計時
  else{P.heat=Math.max(0,P.heat-0.7);if(P.over&&P.heat<35)P.over=false;}
- scroll+=burner?15:7;
+ scroll+=((ram&&!ram.charging)?BG.ram:BG.cruise+P.throttle*BG.throttle)*bgDt; // 發射後地面明顯加速；集氣中維持巡航
  if(waveMsg>0)waveMsg--;
  if(comboT>0){comboT--;if(comboT===0)combo=0;}
  if(P.inv>0)P.inv--; if(P.dead>0)P.dead--;
@@ -116,26 +300,118 @@ function update(){
  if(keys.ArrowLeft||keys.KeyA)mx-=1; if(keys.ArrowRight||keys.KeyD)mx+=1;
  if(keys.ArrowUp||keys.KeyW)my-=1; if(keys.ArrowDown||keys.KeyS)my+=1;
  if(touch){const dx=touch.x-P.x,dy=(touch.y-70)-P.y;mx=Math.max(-1,Math.min(1,dx/46));my=Math.max(-1,Math.min(1,dy/46));}
- const spd=burner?7.4:5.6;
+ mx=Math.max(-1,Math.min(1,mx+PAD.x));my=Math.max(-1,Math.min(1,my+PAD.y)); // 搖桿移動
+ const spd=5.6;
  P.vx+=(mx*spd-P.vx)*.22;P.vy+=(my*spd*.95-P.vy)*.22;
  if(P.dead===0){P.x=Math.max(35,Math.min(W-35,P.x+P.vx));P.y=Math.max(HOR+150,Math.min(H-72,P.y+P.vy));}
  P.tilt+=(Math.max(-1,Math.min(1,P.vx/6))-P.tilt)*.18;
+ // 前進噴火 / 後退熄火：油門平滑跟隨前後輸入
+ const thTarget=Math.max(-1,Math.min(1,-my));
+ P.throttle+=(thTarget-P.throttle)*.13;
+ updateWingman(); // 僚機被左右移動甩到另一側（慣性彈簧，見 WING）
+ updateShrinkWing(); // 中斷機縮小變僚機，完成才 P.dual=1
+ if(P.dead===0&&P.throttle<-0.45&&frame%3===0) // 熄火冒煙：淡灰柔邊煙團，從噴嘴往後下方散開淡出
+  for(const sd of[-1,1])parts.push({x:P.x+sd*20+(Math.random()-.5)*5,y:P.y+24,vx:sd*(.45+Math.random()*.5),vy:1.7+Math.random()*.9,life:48,max:48,r:7.5+Math.random()*2.5,c:"smoke"});
+ if(P.dead===0&&P.throttle>0.55&&frame%2===0) // 噴火尾流：細速線，不用圓點
+  for(const sd of[-1,1])parts.push({x:P.x+sd*20+(Math.random()-.5)*7,y:P.y+58,vx:sd*.35,vy:7.5,life:11,max:11,r:2,c:"streak"});
+ // 僚機三倍衝撞：先原地放大到 3 倍（.47→1.41）蓄勢，放大完成才發射、掃過前方全部蜜蜂
+ if(ram){ram.t++;
+  if(ram.charging&&(P.dead>0||lives<=0))cancelCharge(false); // 集氣中變最後一台/陣亡就取消
+  else if(ram.charging){ // 集氣放大：停在主角旁邊長大，尾焰漸強、輕震蓄勢，還不發射不撞蜂
+   const k=ram.t/RAM_GROW,ease=1-Math.pow(1-k,3);
+   ram.scale=.47*(1+2*ease);
+   const baseX=ram.source==="dual"?WING.x:P.x+73,baseY=ram.source==="dual"?WING.y:P.y+WING_DY;
+   ram.x=baseX+Math.sin(ram.t*2.3)*k*2.4;ram.y=baseY+Math.sin(ram.t*.7)*2.2; // 在僚機被甩到的那一側集氣放大、震動漸強
+   for(let i=0;i<(k>.55?2:1);i++){const a=Math.random()*6.28,rr=150-65*k+Math.random()*26; // 能量粒子向僚機匯聚
+    parts.push({x:ram.x+Math.cos(a)*rr,y:ram.y+Math.sin(a)*rr*.72,
+     vx:-Math.cos(a)*(4.5+k*5),vy:-Math.sin(a)*(3.2+k*3.6),life:15,max:15,r:2.4+k*1.6,c:"charge"});}
+   if(ram.t%10===0)beep(300+k*760,420+k*980,.1,"sine",.04); // 集氣音高漸升
+   if(ram.t%3===0)for(const sd of[-1,1])parts.push({x:ram.x+sd*34*ram.scale+(Math.random()-.5)*8*ram.scale,y:ram.y+46*ram.scale,vx:sd*.5,vy:6+k*6,life:10,max:10,r:2.2*ram.scale,c:"streak"});
+   if(ram.t>=RAM_GROW)launchRam(); // 集氣滿格才發動（消耗僚機/殘機在這一刻；未滿中斷見 interruptLifeCharge）
+  }else{ // 發射：放大完成才往前衝
+   const lt=ram.t-RAM_GROW;ram.scale=1.41;
+   ram.x+=(W/2-ram.x)*.09;ram.y-=15+lt*.65;
+   for(const sd of[-1,1])parts.push({x:ram.x+sd*34*ram.scale+(Math.random()-.5)*10*ram.scale,y:ram.y+52*ram.scale,vx:sd*.8,vy:13,life:12,max:12,r:2.6*ram.scale,c:"streak"});
+   let ramSpent=false;
+   enemies.forEach(e=>{if(ramSpent||e.hp<=0||!ram.targets.has(e))return;
+    if(e.type==="queen"&&e.mode!=="merge"){if(ram.y<=e.y+128*e.cfg.size){ramSpent=true;e.hp-=e.cfg.ramDamage;e.flash=8; // JetZ 撞女王蜂重創（小女王20/25、大女王30），不秒殺
+      explode(ram.x,ram.y,2.2,true);sBoom(true);shake=16;flash=8;
+      pops.push({x:e.x,y:e.y-96*e.cfg.size,txt:e.name+"重創! -"+e.cfg.ramDamage+(e.variant==="double"&&e.headGone&&e.hp>0?" 剩"+queenJetZLeft(e)+"次JetZ":""),life:85,c:"#ffd94d"});
+      if(e.hp<=0)killEnemy(e,true);ram=null;}}
+    else if(e.y>=ram.y-90){e.hp=0;killEnemy(e,true);}}); // 前方蜜蜂全部撞壞（含未入列編隊），不掉道具、不凍結；已俯衝到身後者倖存
+   if(!ram)return;
+   shake=Math.max(shake,6);
+   if(ram.y<-100||lt>75){explode(ram.x,Math.max(70,ram.y),2.2,true);sBoom(true);
+    pops.push({x:W/2,y:150,txt:"僚機損失!",life:80,c:"#ffd94d"});ram=null;}}}
  // fire
  if(P.fireCd>0)P.fireCd--;
- const firing=keys.Space||keys.KeyZ||touch;
- if(firing&&P.fireCd===0&&P.dead===0){P.fireCd=burner?7:9;sShoot();
-  const guns=P.dual?[-27,0,27]:[-10,10];
-  guns.forEach(gx=>bullets.push({x:P.x+gx,y:P.y-20,vy:burner?-22:-19,z:1}));
-  parts.push({x:P.x,y:P.y-33,vx:0,vy:-2,life:5,max:5,r:9,c:"#fff3b0"});}
+ const firing=keys.Space||keys.ControlLeft||keys.ControlRight||touch||PAD.fire; // 空白／Ctrl 射擊，Z 已改集氣
+ if(firing&&P.fireCd===0&&P.dead===0){P.fireCd=9;sShoot();
+  // Chang 2027-01-01：主角機只有左右兩側發射、中間不發射；有僚機才追加僚機中央一發。
+  for(const sd of[-1,1]){bullets.push({x:P.x+sd*20,y:P.y-20,vy:-19,z:1});
+   parts.push({x:P.x+sd*20,y:P.y-28,vx:0,vy:-2,life:5,max:5,r:7,c:"#fff3b0"});}
+  if(P.dual){bullets.push({x:WING.x,y:WING.y-35,vy:-19,z:1}); // 僚機被甩到哪一側，就從哪一側的中央發射
+   parts.push({x:WING.x,y:WING.y-43,vx:0,vy:-2,life:5,max:5,r:7,c:"#fff3b0"});}}
  // bullets fly into the distance and shrink
  bullets=bullets.filter(b=>{b.y+=b.vy;b.z=Math.max(.32,b.z-.012);return b.y>26;});
  ebullets=ebullets.filter(b=>{b.x+=b.vx;b.y+=b.vy;b.z=Math.min(1.5,b.z+.014);
+  // 先判僚機：敵彈碰到僚機機身（橢圓判定，集氣放大時判定跟著長大）就受損損失，子彈消失、不打主角
+  if(P.dead===0&&P.inv<=0&&(P.dual||(ram&&ram.charging&&ram.source==="life"))){
+   const wg=(ram&&ram.charging)?ram:{x:WING.x,y:WING.y,scale:.47};
+   const dx=(b.x-wg.x)/(58*wg.scale),dy=(b.y-(wg.y-4*wg.scale))/(46*wg.scale);
+   if(dx*dx+dy*dy<1){ // 無僚機集氣機中彈＝集氣中斷：不回復 1UP、中斷機縮小變僚機；有僚機照舊僚機受損
+    if(ram&&ram.charging&&ram.source==="life")interruptLifeCharge(wg.x,wg.y,wg.scale,true);
+    else damageWingman(wg.x,wg.y,wg.scale);
+    return false;}}
   if(P.dead===0&&Math.abs(b.x-P.x)<20&&Math.abs(b.y-P.y)<17){hurtPlayer();return false;}
   return b.y<H+30&&b.x>-30&&b.x<W+30;});
  // enemies
  let alive=0;
  enemies.forEach(e=>{if(e.hp<=0)return;alive++;if(e.flash>0)e.flash--;
-  if(e.mode==="enter"){e.t++;if(e.t<0){e.x=e.side<0?-80:W+80;return;}
+  if(e.type==="queen"){e.t++;const q=e.cfg,frac=e.hp/e.maxhp,enrage=frac<.34;
+   if(e.mode==="merge"){ // 左右女王合體：進場→靠攏→接觸閃光→放大成雙頭，期間不攻擊
+    e.mergeT++;e.x=W/2;e.y=q.slotY;const pose=queenMergePose(e);
+    if(e.mergeT%3===0)for(const s of[pose.left,pose.right]) // 能量粒子由兩隻小女王流向中央
+     parts.push({x:s.x+(Math.random()-.5)*90*s.size,y:s.y+(Math.random()-.5)*70*s.size,
+      vx:(e.x-s.x)*.025,vy:(e.y-s.y)*.025,life:16,max:16,r:2.6,c:"charge"});
+    if(e.mergeT===65)beep(420,980,.45,"sine",.055); // 開始靠攏集氣
+    if(e.mergeT>=125&&!e.mergeFlash){e.mergeFlash=true;flash=Math.max(flash,10);shake=Math.max(shake,12);
+     explode(e.x,e.y,2.4,true);sBoom(true);
+     parts.push({x:e.x,y:e.y,vx:0,vy:0,life:24,max:24,r:120,c:"ring"});
+     pops.push({x:W/2,y:430,txt:"左右女王合體!",life:85,c:"#ffd94d"});
+     beep(240,1200,.65,"sawtooth",.07);}
+    if(e.mergeT>=QUEEN_MERGE_FRAMES){e.mode="boss";e.t=0;e.atk=q.atk;e.summon=q.summonCd;e.swoopT=q.swoopCd;
+     pops.push({x:W/2,y:430,txt:"雙頭大女王蜂 出現!",life:110,c:"#ffd94d"});
+     pops.push({x:W/2,y:472,txt:"打掉一頭 +5命 單頭六次JetZ可滅",life:140,c:"#8dff9a"});
+     beep(520,130,.5,"sawtooth",.08);}
+   }
+   else if(e.mode==="bossenter"){e.y+=2.1;e.x=W/2+Math.sin(e.t*.03)*40*q.size;
+    if(e.y>=q.slotY){e.y=q.slotY;e.mode="boss";
+     pops.push({x:W/2,y:414,txt:e.name+" 出現!",life:110,c:"#ffd94d"});beep(520,130,.5,"sawtooth",.08);}}
+   else{ // boss：橫移壓陣＋扇形毒針＋召喚小蜂＋俯衝撲擊，殘血狂暴加速；強度照階段
+    if(e.swoop>0){e.swoop++;const k=e.swoop/118,sw=Math.sin(Math.min(1,k)*Math.PI);
+     e.x+=(e.tx-e.x)*.045;e.y=q.slotY+sw*(enrage?q.enrageSwoopDepth:q.swoopDepth);
+     if(P.dead===0&&Math.abs(e.x-P.x)<74*q.size&&Math.abs(e.y-P.y)<62*q.size)hurtPlayer();
+     if(k>=1){e.swoop=0;e.swoopT=enrage?q.enrageSwoopCd:q.swoopCd;}}
+    else{e.x=W/2+Math.sin(e.t*(enrage?.017:.012))*(enrage?q.enrageAmp:q.amp);
+     e.y=q.slotY+Math.sin(e.t*.021)*9;
+     if(--e.swoopT<=0){e.swoop=1;e.tx=P.x;beep(900,300,.3,"sawtooth",.05);
+      pops.push({x:e.x,y:e.y-132*q.size,txt:e.name+"俯衝!",life:55,c:"#ffd94d"});}}
+    if(--e.atk<=0){e.atk=enrage?q.enrageAtk:q.atk;const n=q.fan+(enrage?2:0); // 扇形毒針：黃頭5、紫頭7、雙頭7（狂暴+2）
+     for(let i=0;i<n;i++){const a=Math.PI/2+(i-(n-1)/2)*(enrage?q.fanStep-.03:q.fanStep);
+      ebullets.push({x:e.x,y:e.y+150*q.size,vx:Math.cos(a)*3.4,vy:Math.sin(a)*4.6,z:.8});}
+     beep(680,220,.16,"square",.04);}
+    if(--e.summon<=0){e.summon=enrage?q.enrageSummonCd:q.summonCd; // 召喚護衛小蜂（上限照階段4/5/6）
+     const minions=enemies.filter(m=>m.hp>0&&m.mode==="minion").length;
+     for(let i=0;i<Math.min(2,q.summonCap-minions);i++)enemies.push({type:i?"wasp":"bee",hp:i?2:1,maxhp:i?2:1,pts:i?200:100,
+      slotX:e.x,slotY:e.y,x:e.x+(i?104:-104)*q.size,y:e.y+52*q.size,z:1,mode:"minion",t:0,side:i?1:-1,
+      phase:Math.random()*6.28,fireCd:170+Math.random()*160,flash:0,dive:null});}
+   }
+  }else if(e.mode==="minion"){e.t++;e.y+=1.55;e.x+=Math.sin(e.t*.045+e.phase)*2.3;e.z=1;
+   if(--e.fireCd<=0){e.fireCd=260+Math.random()*220;
+    ebullets.push({x:e.x,y:e.y+16,vx:(P.x-e.x)*.004,vy:4.4,z:.55});}
+   if(e.y>H+50)e.hp=0; // 飛出畫面不計擊破
+  }else if(e.mode==="enter"){e.t++;if(e.t<0){e.x=e.side<0?-80:W+80;return;}
    const fp=formationPos(e),k=Math.min(1,e.t/95),ease=1-Math.pow(1-k,3);
    const sx=e.side<0?-80:W+80;
    e.x=sx+(fp.x-sx)*ease+Math.sin(k*Math.PI)*e.side*-70;
@@ -164,23 +440,48 @@ function update(){
     e.mode="dive";e.dive={t:0,x0:e.x,y0:e.y,tx:P.x+(Math.random()*160-80),dir:Math.random()<.5?-1:1};beep(1400,500,.22,"sawtooth",.03);}}}
  // bullet hits
  bullets=bullets.filter(b=>{let hit=false;
-  for(const e of enemies){if(e.hp<=0||e.mode==="enter"&&e.t<0)continue;
-   const r=(e.type==="gold"?30:24)*(1.35-e.z*.55);
-   if(Math.abs(b.x-e.x)<r&&Math.abs(b.y-e.y)<r*.82){hit=true;e.hp--;e.flash=5;
+  for(const e of enemies){if(e.hp<=0||e.mode==="merge"||e.mode==="enter"&&e.t<0)continue; // 合體動畫中不受傷
+   let headHit=null;
+   if(e.type==="queen"&&e.variant==="double"&&e.mode==="boss"&&e.heads&&!e.headGone){
+    // 頭部判定圈（照 sprite 實際頭心）：左女王頭、右蜂王頭
+    const heads=[{side:"left",x:e.x-36*e.cfg.size,y:e.y-12*e.cfg.size,r:27*e.cfg.size},
+                 {side:"right",x:e.x+62*e.cfg.size,y:e.y,r:22*e.cfg.size}]; // 頭下移至圓身，判定圈同步
+    for(const h of heads){const hd=e.heads[h.side];
+     if(hd.alive&&Math.hypot(b.x-h.x,b.y-h.y)<h.r){headHit={...h,head:hd};break;}}}
+   const r=e.type==="queen"?82*e.cfg.size:(e.type==="gold"?30:24)*(1.35-e.z*.55);
+   if(headHit||Math.abs(b.x-e.x)<r&&Math.abs(b.y-e.y)<r*.82){hit=true;e.hp--;e.flash=5;
+    if(headHit){headHit.head.hp--;
+     if(headHit.head.hp<=0&&headHit.head.alive&&!e.headRewarded){
+      // 打掉一頭：送五命、可 JetZ（解除冷卻；最後一台也立刻恢復）。
+      // 最終單頭六次 JetZ 必滅：單頭血量上限 = 6 x 每次 JetZ 傷害；
+      // 沒有僚機時補一架，讓五命加上僚機正好握有六次 JetZ 資源。
+      headHit.head.alive=false;e.headGone=headHit.side;e.headRewarded=true;e.name="單頭大女王蜂";
+      e.hp=Math.min(e.hp,e.cfg.ramDamage*FINAL_SINGLE_HEAD_JETZ_HITS);
+      lives=Math.min(9,lives+5);P.over=false;if(!ram)P.heat=0;
+      const wingGranted=!P.dual&&!shrinkWing&&!(ram&&ram.charging&&ram.source==="life");
+      if(wingGranted){P.dual=1;WING.x=P.x+73;WING.y=P.y+WING_DY;WING.vx=P.vx;WING.vy=0;WING.side=1;WING.tilt=P.tilt*.35;}
+      explode(headHit.x,headHit.y,2.4,true);shake=Math.max(shake,16);flash=Math.max(flash,8);sBoom(true);sPow();
+      pops.push({x:e.x,y:e.y-118,txt:"打掉一頭! +5命",life:120,c:"#8dff9a"});
+      pops.push({x:W/2,y:P.y-96,txt:"單頭六次JetZ可滅",life:125,c:"#ffd94d"});
+      if(wingGranted)pops.push({x:W/2,y:P.y-132,txt:"補充僚機",life:110,c:"#8dff9a"});
+     }}
     if(e.hp<=0)killEnemy(e);else{sHit();parts.push({x:b.x,y:b.y,vx:0,vy:-1,life:8,max:8,r:8,c:"#ffd94d"});}
     break;}}
   return!hit;});
- powerups=powerups.filter(p=>{p.t++;p.y+=p.vy;p.x+=Math.sin(p.t*.08)*1.1;
+ powerups=powerups.filter(p=>{if((P.dual||shrinkWing)&&p.kind!=="life")return false; // 僚機出現後，場上「雙」獎勵不再出現
+  p.t++;p.y+=p.vy;p.x+=Math.sin(p.t*.08)*1.1;
   if(P.dead===0&&Math.abs(p.x-P.x)<46&&Math.abs(p.y-P.y)<40){
    if(p.kind==="life"){lives=Math.min(5,lives+1);pops.push({x:P.x,y:P.y-64,txt:"1UP",life:70,c:"#8dff9a"});}
-   else{P.dual=1;pops.push({x:P.x,y:P.y-64,txt:"雙機合體!",life:70,c:"#8dff9a"});}
+   else{P.dual=1;WING.x=p.x;WING.y=p.y;WING.vx=P.vx;WING.vy=0;WING.side=p.x<P.x?-1:1;
+    pops.push({x:P.x,y:P.y-64,txt:"雙機合體!",life:70,c:"#8dff9a"});}
    sPow();return false;}
   return p.y<H+30;});
  updateParts();
  if(alive===0&&state==="play"){score+=500*wave;pops.push({x:W/2,y:H/2-40,txt:"WAVE CLEAR +"+(500*wave),life:90,c:"#ffd94d"});nextWave();}
  if(shake>0)shake*=.86; if(flash>0)flash--;
 }
-function updateParts(){parts=parts.filter(p=>{p.life--;p.x+=p.vx;p.y+=p.vy;p.vy+=.05;return p.life>0;});
+function updateParts(){parts=parts.filter(p=>{p.life--;p.x+=p.vx;p.y+=p.vy;
+  if(p.c==="smoke"){p.vx*=.985;p.vy*=.992;}else if(p.c!=="charge")p.vy+=.05;return p.life>0;});
  pops=pops.filter(p=>{p.life--;p.y-=.8;return p.life>0;});}
 
 // ---- drawing ----
@@ -213,10 +514,119 @@ function drawScene(){const s=SCENES[scenery];
 }
 // Enemy sprites pre-rendered once (type x flash x 6 flap phases); per frame only drawImage.
 const enemySprites={};
-function makeEnemySprite(type,flash,flap){
+// 女王蜂簡約畫風三階段（Chang 2027-01-01）：扁平幾何、少色塊、無描邊，
+// 所有王冠不放珠子；黃蜂王冠酒紅（Chang 2027-01-01）。第7波黃頭小女王（黃頭、黃翅膀、黃身體）、第14波紫頭小女王
+// （單顆深紫頭）、第21波合體雙頭大女王（上黃下紫翅膀、紫色身體、黃色條紋；
+// 合體蜂身體底色與紫蜂身體底色共用 BODY_PURPLE，色碼完全相同，Chang 2027-01-01）。
+// 原創程式繪製，不嵌入參考圖；體型縮放由 drawEnemy 照 cfg.size 處理。
+function makeQueenSprite(flash,flap,variant){
+ const c=document.createElement("canvas");c.width=640;c.height=480;
+ const g=c.getContext("2d");g.translate(320,228);g.scale(2,2);g.lineJoin="round";g.lineCap="round";
+ const F=col=>flash?"#ffffff":col;
+ const PUR="#4b1d7a",PUR2="#6d2fa0",DARK="#2b1245",PINK="#e7549b",PINK2="#f49ac1",
+       BODY_PURPLE=PINK, // 紫蜂與合體蜂身體底色共用同一變數，精確同色 #e7549b
+       CROWN_WINE="#8a1f2d", // 黃蜂王冠酒紅（Chang 2027-01-01 選定；取代先前紫色）
+       GOLD="#ffd23f",GOLD2="#ffb703",YELWING="#ffe45e",RED="#ff3040",CREAM="#fff3d6";
+ const isYellow=variant==="yellow",isDouble=String(variant||"double").startsWith("double");
+ const wingOuter=isYellow||isDouble?GOLD2:PUR,
+       wingInner=isYellow||isDouble?YELWING:PUR2,
+       wingLower=isYellow?GOLD:isDouble?PUR:PUR2; // 合體下翅紫＝紫蜂主紫 PUR
+ const bodyBase=isYellow?GOLD:BODY_PURPLE, // 紫蜂、合體蜂身體底色精確同色
+       bodyStripe=isYellow?DARK:isDouble?GOLD:DARK;
+ const poly=(pts,fill)=>{g.beginPath();g.moveTo(pts[0][0],pts[0][1]);
+  for(let i=1;i<pts.length;i++)g.lineTo(pts[i][0],pts[i][1]);g.closePath();
+  g.fillStyle=F(fill);g.fill();};
+ const ell=(x,y,rx,ry,rot,fill)=>{g.beginPath();g.ellipse(x,y,rx,ry,rot||0,0,6.29);
+  g.fillStyle=F(fill);g.fill();};
+ const line=(pts,stroke,lw)=>{g.beginPath();g.moveTo(pts[0][0],pts[0][1]);
+  for(let i=1;i<pts.length;i++)g.lineTo(pts[i][0],pts[i][1]);
+  g.strokeStyle=F(stroke);g.lineWidth=lw;g.stroke();};
+ const curve=(p0,p1,p2,stroke,lw)=>{g.beginPath();g.moveTo(p0[0],p0[1]);
+  g.quadraticCurveTo(p1[0],p1[1],p2[0],p2[1]);
+  g.strokeStyle=F(stroke);g.lineWidth=lw;g.stroke();};
+ // ---- 翅膀：黃頭全黃翼；合體上黃下紫；紫頭深紫翼（隨 flap 微擺）----
+ for(const sd of[-1,1]){g.save();g.scale(sd,1);g.rotate(-flap*.08);
+  // 上翼：大水滴形
+  g.beginPath();g.moveTo(18,-30);
+  g.bezierCurveTo(70,-104,142,-118,158,-78);
+  g.bezierCurveTo(168,-48,96,-8,34,-6);
+  g.bezierCurveTo(20,-6,14,-16,18,-30);g.closePath();
+  g.fillStyle=F(wingOuter);g.fill();
+  // 上翼內側亮面
+  g.beginPath();g.moveTo(34,-34);
+  g.bezierCurveTo(76,-88,128,-98,140,-72);
+  g.bezierCurveTo(146,-50,92,-22,48,-20);
+  g.bezierCurveTo(36,-20,30,-26,34,-34);g.closePath();
+  g.fillStyle=F(wingInner);g.fill();
+  // 下翼：較小、較淺
+  g.beginPath();g.moveTo(24,16);
+  g.bezierCurveTo(84,2,142,20,148,52);
+  g.bezierCurveTo(150,80,84,88,40,62);
+  g.bezierCurveTo(26,54,18,30,24,16);g.closePath();
+  g.fillStyle=F(wingLower);g.fill();
+  g.restore();}
+ // ---- 小蟲足：深紫圓頭線條，無持棍 ----
+ for(const sd of[-1,1]){
+  curve([sd*44,34],[sd*84,44],[sd*92,78],DARK,11);
+  ell(sd*93,82,9,9,0,DARK);
+  curve([sd*48,72],[sd*86,92],[sd*88,122],DARK,10);
+  ell(sd*88,126,8,8,0,DARK);}
+ // ---- 圓腹：黃頭黃身深條紋；合體與紫蜂同色身體，合體黃條紋、紫蜂深條紋 ----
+ poly([[-13,118],[13,118],[0,148]],DARK);
+ ell(0,58,64,76,0,bodyBase);
+ // 橫條紋：寬度照橢圓在該高度的半寬收，留在腹內
+ for(const [y,h] of [[6,17],[40,19],[76,19],[108,15]]){
+  const t=(y-58)/76,w=64*Math.sqrt(Math.max(0,1-t*t))-3;
+  ell(0,y,w,h/2,0,bodyStripe);}
+ // 蜜蜂沒有脖子：不畫胸頸，頭直接落進圓身區域（Chang 2027-01-01）。
+ // 黃、紫、合體三種女王都不畫胸口紅珠，避免被誤認成弱點。
+ // ---- 頭部：variant 決定黃頭／紫頭／雙頭 ----
+ const drawAntennae=(cx,cy,s)=>{ // 一對觸角，末端紅圓球
+  curve([cx-16*s,cy-30*s],[cx-34*s,cy-58*s],[cx-56*s,cy-58*s],DARK,6*s);ell(cx-58*s,cy-58*s,7*s,7*s,0,RED);
+  curve([cx+14*s,cy-36*s],[cx+10*s,cy-66*s],[cx-8*s,cy-78*s],DARK,6*s);ell(cx-10*s,cy-79*s,7*s,7*s,0,RED);};
+ const drawHead=(cx,cy,s,head,shade,cheek,crown)=>{ // 簡約圓頭：王冠無珠子、紅圓眼、粉頰、小口
+  ell(cx,cy,38*s,36*s,0,head);
+  ell(cx,cy+18*s,38*s,17*s,0,shade); // 下半臉色塊
+  poly([[cx-34*s,cy-24*s],[cx-30*s,cy-58*s],[cx-14*s,cy-36*s],[cx,cy-66*s],
+        [cx+14*s,cy-36*s],[cx+28*s,cy-56*s],[cx+32*s,cy-22*s]],crown||GOLD);
+  ell(cx-16*s,cy-2*s,7*s,9*s,0,RED);ell(cx+16*s,cy-2*s,7*s,9*s,0,RED);
+  ell(cx-18*s,cy-6*s,2.4*s,3*s,0,CREAM);ell(cx+14*s,cy-6*s,2.4*s,3*s,0,CREAM);
+  if(cheek){ell(cx-26*s,cy+16*s,7*s,5*s,0,PINK);ell(cx+26*s,cy+16*s,7*s,5*s,0,PINK);}
+  curve([cx-8*s,cy+24*s],[cx,cy+30*s],[cx+8*s,cy+24*s],CREAM,4*s);};
+ if(variant==="yellow"){ // 黃頭小女王：頭落進圓身上半，無脖子、無胸口紅珠
+  drawAntennae(0,-8,1);
+  drawHead(0,-8,1,GOLD,GOLD2,true,CROWN_WINE); // 黃蜂王冠酒紅
+  poly([[-14,26],[0,34],[14,26],[8,38],[-8,38]],DARK); // 黑顎貼頭下緣
+ }else if(variant==="purple"){ // 紫頭小女王：頭落進圓身上半，無脖子
+  drawAntennae(0,-8,1);
+  drawHead(0,-8,1,DARK,PUR,true);
+ }else{ // 雙頭大女王：女王主頭（左、較大）＋蜂王頭（右、較小金黃）
+  // 打掉一頭後 variant=double-leftgone/rightgone：該頭消失、留斷頸，另一頭保留
+  const leftGone=variant==="double-leftgone",rightGone=variant==="double-rightgone";
+  if(!rightGone){
+   curve([44,-34],[62,-58],[82,-58],DARK,5.5);ell(84,-58,6.5,6.5,0,RED);
+   curve([66,-26],[84,-44],[100,-40],DARK,5.5);ell(102,-39,6.5,6.5,0,RED);
+   ell(52,-2,31,29,0,GOLD);
+   ell(52,12,31,13,0,GOLD2); // 蜂王下半臉影
+   poly([[30,-24],[34,-50],[46,-32],[56,-54],[64,-32],[76,-48],[78,-22]],CROWN_WINE); // 合體右黃頭王冠酒紅，與第7波黃蜂一致
+   ell(42,-4,5.5,7,0,RED);ell(64,-4,5.5,7,0,RED); // 蜂王紅眼
+   ell(40,-7,1.8,2.4,0,CREAM);ell(62,-7,1.8,2.4,0,CREAM);
+   poly([[38,18],[52,26],[66,18],[60,30],[44,30]],DARK); // 蜂王黑顎貼頭下緣
+  }else{ // 右頭打掉：圓身上的深色鋸齒傷口＋粉色內芯（無脖子）
+   poly([[34,8],[44,-6],[52,6],[60,-8],[70,8],[64,24],[40,24]],DARK);
+   ell(52,12,13,7,0,PINK);}
+  if(!leftGone){drawAntennae(-30,-10,1);drawHead(-30,-10,1,DARK,PUR,true);} // 女王主頭落進圓身
+  else{ // 左頭打掉：圓身上的傷口
+   poly([[-52,12],[-42,-4],[-32,10],[-22,-6],[-10,12],[-16,30],[-46,30]],DARK);
+   ell(-30,16,15,8,0,PINK);}
+ }
+ return c;}
+
+function makeEnemySprite(type,flash,flap,variant){
+ if(type==="queen")return makeQueenSprite(flash,flap,variant||"double");
  const c=document.createElement("canvas");c.width=c.height=128;const g=c.getContext("2d");
  g.translate(64,64);g.scale(2,2);
- const cols={drone:["#37d67a","#0d6e3f"],wasp:["#ff5c8a","#8e1f47"],leader:["#ffd23f","#a86e00"]}[type];
+ const cols={drone:["#37d67a","#0d6e3f"],wasp:["#ff5c8a","#8e1f47"],leader:["#ffd23f","#a86e00"],queen:["#ffc21c","#26221c"]}[type];
  g.fillStyle=flash?"#ffffff":cols[1];
  for(const sd of[-1,1]){g.save();g.scale(sd,1);g.rotate(-.5-flap);
    g.beginPath();g.ellipse(17,-4,15,6,-.5,0,6.29);g.fill();g.restore();}
@@ -227,24 +637,56 @@ function makeEnemySprite(type,flash,flap){
  g.fillStyle="rgba(10,20,40,.75)";
  for(let i=-1;i<=1;i++)g.fillRect(-9,i*7-2,18,3.4);
  g.fillStyle="#ff3040";g.beginPath();g.arc(-4.5,-11,2.6,0,6.29);g.arc(4.5,-11,2.6,0,6.29);g.fill();
- if(type==="leader"){g.fillStyle="#fff3b0";g.beginPath();
-   g.moveTo(-8,-18);g.lineTo(-4,-26);g.lineTo(0,-19);g.lineTo(4,-26);g.lineTo(8,-18);g.closePath();g.fill();}
+ if(type==="leader"||type==="queen"){g.fillStyle=type==="queen"?"#ffe45e":"#fff3b0";g.beginPath();
+   const cw=type==="queen"?13:8,ch=type==="queen"?34:26;
+   g.moveTo(-cw,-18);g.lineTo(-cw*.55,-ch);g.lineTo(0,-20);g.lineTo(cw*.55,-ch);g.lineTo(cw,-18);g.closePath();g.fill();
+  }
  return c;}
-function enemySprite(type,flash,phase){
+function enemySprite(type,flash,phase,variant){
  const flapIdx=Math.floor(((frame*.35+phase)%6.283)/6.283*6)%6;
- const key=type+(flash?"F":"")+flapIdx;
- if(!enemySprites[key])enemySprites[key]=makeEnemySprite(type,flash,Math.sin(flapIdx/6*6.283)*.35);
+ const key=type+(variant||"")+(flash?"F":"")+flapIdx;
+ if(!enemySprites[key])enemySprites[key]=makeEnemySprite(type,flash,Math.sin(flapIdx/6*6.283)*.35,variant);
  return enemySprites[key];}
-function drawEnemy(e){const sc=(1.35-e.z*.55)*1.15;
- const type=e.type==="gold"?"leader":e.type==="wasp"?"wasp":"drone";
- const spr=enemySprite(type,e.flash>0,e.phase),size=64*sc;
+function drawEnemy(e){const queen=e.type==="queen",sc=(1.35-e.z*.55)*1.15;
+ const type=queen?"queen":e.type==="gold"?"leader":e.type==="wasp"?"wasp":"drone";
+ const sprVariant=queen&&e.headGone?"double-"+e.headGone+"gone":e.variant;
+ const spr=enemySprite(type,e.flash>0,e.phase,sprVariant),size=64*sc;
+ if(queen){const q=e.cfg;
+  const drawQueenAt=(variant,x,y,sz,alpha)=>{if(alpha<=0)return;ctx.save();ctx.globalAlpha*=alpha;
+   const s=enemySprite("queen",e.flash>0,e.phase,variant);
+   ctx.drawImage(s,x-190*sz,y-143*sz,380*sz,285*sz);ctx.restore();};
+  if(e.mode==="merge"){const pose=queenMergePose(e),gr=150+95*pose.progress;
+   const gl=ctx.createRadialGradient(e.x,e.y,10,e.x,e.y,gr);
+   gl.addColorStop(0,q.glow[0]);gl.addColorStop(.55,q.glow[1]);gl.addColorStop(1,q.glow[2]);
+   ctx.fillStyle=gl;ctx.beginPath();ctx.arc(e.x,e.y,gr,0,6.29);ctx.fill();
+   drawQueenAt("purple",pose.left.x,pose.left.y,pose.left.size,pose.left.alpha); // 左紫頭
+   drawQueenAt("yellow",pose.right.x,pose.right.y,pose.right.size,pose.right.alpha); // 右黃頭
+   if(pose.converge>0&&pose.fuse<1){ // 能量弧線畫在小女王之後，越靠攏越亮
+    ctx.save();ctx.globalAlpha=.35+.55*pose.converge;ctx.strokeStyle="#ffd94d";ctx.lineWidth=4;ctx.lineCap="round";
+    for(const dy of[-42,0,42]){ctx.beginPath();ctx.moveTo(pose.left.x+70*pose.left.size,pose.left.y+dy);
+     ctx.quadraticCurveTo(e.x,e.y+dy*1.7+Math.sin(frame*.35+dy)*12,
+      pose.right.x-70*pose.right.size,pose.right.y+dy);ctx.stroke();}
+    ctx.restore();}
+   // 合體光圈由外向內收，放大完成時擴散定格
+   ctx.save();ctx.globalAlpha=.28+.5*Math.max(pose.converge,pose.fuse);
+   ctx.strokeStyle=pose.fuse>0?"#ffffff":"#ffd94d";ctx.lineWidth=4;
+   ctx.beginPath();ctx.arc(e.x,e.y,190-105*pose.converge+35*pose.fuse,0,6.29);ctx.stroke();ctx.restore();
+   drawQueenAt("double",pose.double.x,pose.double.y,pose.double.size,pose.double.alpha); // 放大成雙頭
+   return;}
+  const gr=205*q.size;
+  const gl=ctx.createRadialGradient(e.x,e.y,10,e.x,e.y,gr);
+  gl.addColorStop(0,q.glow[0]);gl.addColorStop(.55,q.glow[1]);gl.addColorStop(1,q.glow[2]);
+  ctx.fillStyle=gl;ctx.beginPath();ctx.arc(e.x,e.y,gr,0,6.29);ctx.fill();
+  ctx.drawImage(spr,e.x-190*q.size,e.y-143*q.size,380*q.size,285*q.size);return;}
  if(e.mode==="dive"){ctx.save();ctx.translate(e.x,e.y);ctx.rotate(Math.sin(frame*.2+e.phase)*.18);
   ctx.drawImage(spr,-size/2,-size/2,size,size);ctx.restore();}
  else ctx.drawImage(spr,e.x-size/2,e.y-size/2,size,size);}
-const flameGradNorm=(()=>{const g=ctx.createLinearGradient(0,30,0,78);
- g.addColorStop(0,"#ffffff");g.addColorStop(.3,"#ffb340");g.addColorStop(1,"rgba(255,90,30,0)");return g;})();
-const flameGradHot=(()=>{const g=ctx.createLinearGradient(0,30,0,112);
- g.addColorStop(0,"#ffffff");g.addColorStop(.3,"#7fd4ff");g.addColorStop(1,"rgba(255,90,30,0)");return g;})();
+const flameGradNorm=(()=>{const g=ctx.createLinearGradient(0,34,0,130);
+ g.addColorStop(0,"#ffffff");g.addColorStop(.28,"#ffd27a");g.addColorStop(.62,"rgba(255,138,54,.72)");g.addColorStop(1,"rgba(255,90,30,0)");return g;})();
+const flameGradHot=(()=>{const g=ctx.createLinearGradient(0,34,0,170);
+ g.addColorStop(0,"#ffffff");g.addColorStop(.3,"#bfe9ff");g.addColorStop(.66,"rgba(84,178,255,.62)");g.addColorStop(1,"rgba(70,150,255,0)");return g;})();
+// 主角 F-14、僚機 F/A-18（Chang 2027-01-01「僚機 為F18如何?」）：
+// F-18 後視特徵＝雙垂尾外傾、LERX 邊條、梯形主翼（後掠較小）、機身較窄、雙發動機間距較近、單座座艙。
 // Protagonist redrawn as an F-14 Tomcat seen from behind: twin vertical tails,
 // variable-sweep wings swept back, wide flat fuselage, twin widely-spaced engines,
 // tandem canopy, all-moving stabilators. No GP rear wing / spoiler, no mirrors.
@@ -264,6 +706,63 @@ function makeJetSprite(main){
  const sh=g.createRadialGradient(0,48,4,0,48,106);
  sh.addColorStop(0,"rgba(0,20,50,.40)");sh.addColorStop(1,"rgba(0,20,50,0)");
  g.fillStyle=sh;g.beginPath();g.ellipse(0,48,106,16,0,0,6.29);g.fill();
+ if(!main){ // ===== 僚機 F/A-18 Hornet 後視 =====
+  for(const sd of[-1,1]){
+   // 梯形主翼：翼展較 F-14 窄、後掠較小，翼尖切平
+   P2([[sd*20,-14],[sd*88,8],[sd*88,22],[sd*26,24]],wingGray,"rgba(0,0,0,.5)");
+   P2([[sd*20,-14],[sd*88,8],[sd*88,13],[sd*24,-4]],"rgba(255,255,255,.28)");
+   g.strokeStyle="rgba(0,0,0,.35)";g.lineWidth=1.4;
+   g.beginPath();g.moveTo(sd*48,-2);g.lineTo(sd*50,23);g.stroke();
+   g.beginPath();g.moveTo(sd*70,3);g.lineTo(sd*71,23);g.stroke();
+   // 全動水平尾翼（較低、較小）
+   P2([[sd*22,26],[sd*66,40],[sd*66,48],[sd*26,40]],wingGray,"rgba(0,0,0,.5)");
+   g.fillStyle=sd<0?"#ff5a4d":"#5aff8a";
+   g.beginPath();g.arc(sd*86,16,3.4,0,6.29);g.fill();
+   // LERX 邊條：座艙兩側向前延伸的薄片
+   P2([[sd*10,-46],[sd*30,-18],[sd*34,-2],[sd*16,-14]],wingGray,"rgba(0,0,0,.45)");
+  }
+  // 較窄機身＋矩形進氣口
+  P2([[-40,36],[-42,-6],[-26,-28],[26,-28],[42,-6],[40,36]],gray,"rgba(0,0,0,.5)");
+  for(const sd of[-1,1]){
+   P2([[sd*27,-20],[sd*42,-6],[sd*40,30],[sd*29,30]],dark,"rgba(0,0,0,.55)");
+   P2([[sd*31,-13],[sd*40,-5],[sd*39,22],[sd*32,22]],"rgba(255,255,255,.10)");
+  }
+  P2([[-13,-32],[13,-32],[16,34],[-16,34]],gray,"rgba(0,0,0,.35)");
+  P2([[-3,-28],[3,-28],[5,32],[-5,32]],"rgba(90,102,116,.55)");
+  // 雙垂尾外傾（F-18 簽名）：尾翼向外斜，頂端 accent＋F-18 字樣
+  for(const sd of[-1,1]){
+   const bx=sd*24;
+   P2([[bx-9,22],[bx+sd*4,-52],[bx+sd*17,-48],[bx+10,22]],gray,"rgba(0,0,0,.55)");
+   P2([[bx+sd*4,-52],[bx+sd*17,-48],[bx+sd*15,-34],[bx+sd*3,-37]],accent);
+   g.strokeStyle="rgba(0,0,0,.4)";g.lineWidth=1.5;
+   g.beginPath();g.moveTo(bx+sd*8,-36);g.lineTo(bx+6,20);g.stroke();
+   g.save();g.translate(bx+sd*5,-14);g.rotate(-Math.PI/2+sd*.18);
+   g.fillStyle="#24303c";g.font="italic 900 11px 'Segoe UI',sans-serif";
+   g.textAlign="center";g.textBaseline="middle";g.fillText("F-18",0,0);g.restore();
+  }
+  // 單座座艙（F-18 單座型）
+  const cg=g.createRadialGradient(-5,-48,2,0,-42,20);
+  cg.addColorStop(0,"#e8f6ff");cg.addColorStop(.4,"#4a86b8");cg.addColorStop(1,"#10283e");
+  g.fillStyle=cg;g.beginPath();g.ellipse(0,-42,12,18,0,0,6.29);g.fill();
+  g.strokeStyle="#141a21";g.lineWidth=2.4;g.beginPath();g.ellipse(0,-42,12,18,0,0,6.29);g.stroke();
+  g.fillStyle="rgba(255,255,255,.8)";g.beginPath();g.ellipse(-4,-49,3,6,-.3,0,6.29);g.fill();
+  // 雙發動機間距較近（噴嘴 x=±22，尾焰位置同步見 drawJet）
+  for(const sd of[-1,1]){
+   const nx=sd*22;
+   g.fillStyle=dark;g.beginPath();g.ellipse(nx,34,15,11,0,0,6.29);g.fill();
+   g.strokeStyle="#8d97a3";g.lineWidth=1.8;g.beginPath();g.ellipse(nx,34,15,11,0,0,6.29);g.stroke();
+   const ng=g.createRadialGradient(nx,34,1,nx,34,11);
+   ng.addColorStop(0,"#fff3b0");ng.addColorStop(.4,"#ff8a3c");ng.addColorStop(.75,"#3a3f46");ng.addColorStop(1,"#0c0e11");
+   g.fillStyle=ng;g.beginPath();g.ellipse(nx,34,10.5,7.5,0,0,6.29);g.fill();
+   g.strokeStyle="rgba(0,0,0,.5)";g.lineWidth=1.2;
+   for(let i=-2;i<=2;i++){g.beginPath();g.moveTo(nx+i*5,26);g.lineTo(nx+i*6,42);g.stroke();}
+  }
+  // 腹鰭＋捕捉鉤
+  for(const sd of[-1,1])P2([[sd*10,36],[sd*19,36],[sd*14,50]],gray,"rgba(0,0,0,.5)");
+  g.strokeStyle="#39424d";g.lineWidth=3;g.beginPath();
+  g.moveTo(0,36);g.lineTo(0,50);g.stroke();
+  g.fillStyle=accent;g.beginPath();g.arc(0,52,3.2,0,6.29);g.fill();
+  return c;}
  // variable-sweep main wings, swept back (not a spoiler)
  for(const sd of[-1,1]){
   P2([[sd*24,-22],[sd*106,16],[sd*106,29],[sd*34,27]],wingGray,"rgba(0,0,0,.5)");
@@ -322,22 +821,45 @@ function makeJetSprite(main){
  g.fillStyle=accent;g.beginPath();g.arc(0,52,3.2,0,6.29);g.fill();
  return c;}
 const jetSpriteMain=makeJetSprite(true),jetSpriteWing=makeJetSprite(false);
-function drawJet(x,y,tilt,scale,burner,main){ctx.save();ctx.translate(x,y);
+function drawJet(x,y,tilt,scale,flame,main){ctx.save();ctx.translate(x,y);
  ctx.rotate(tilt*.40);ctx.scale(scale,scale);
- // twin afterburner flames from the nacelle nozzles (only live-drawn part)
- const fl=(burner?72:36)+Math.sin(frame*.9)*8;
- ctx.fillStyle=burner?flameGradHot:flameGradNorm;
- for(const sd of[-1,1]){ctx.beginPath();ctx.moveTo(sd*34-9,40);
-  ctx.lineTo(sd*34,40+fl);ctx.lineTo(sd*34+9,40);ctx.closePath();ctx.fill();}
+ // 噴火/熄火：flame 1=前進長焰藍白、0=巡航橘焰、-1=後退熄火只剩微光、2=僚機衝撞全開
+ const flick=Math.sin(frame*.9+x)*3.5;
+ const fl=flame>=0?34+flame*46+flick:Math.max(3,30*(1+flame*.92)+flick*.3); // 衝撞全開約126，不再拖出大淡三角
+ const fw=flame>=0?8.5+flame*3.2:4.5;
+ if(flame>0.45){const gl=ctx.createRadialGradient(0,50,4,0,50,72);
+  gl.addColorStop(0,"rgba(150,215,255,.42)");gl.addColorStop(1,"rgba(150,215,255,0)");
+  ctx.fillStyle=gl;ctx.beginPath();ctx.ellipse(0,50,72,46,0,0,6.29);ctx.fill();}
+ // 多層水滴形尾焰：外層柔邊、內層實心、白熱焰心，後燃再加震波菱形
+ const tear=(cx,w,len)=>{ctx.beginPath();ctx.moveTo(cx-w,38);
+  ctx.bezierCurveTo(cx-w*.92,38+len*.42,cx-w*.34,38+len*.8,cx,38+len);
+  ctx.bezierCurveTo(cx+w*.34,38+len*.8,cx+w*.92,38+len*.42,cx+w,38);
+  ctx.quadraticCurveTo(cx,44,cx-w,38);ctx.closePath();};
+ for(const sd of[-1,1]){const cx=sd*(main?34:22); // F-14 噴嘴±34、F-18 較近±22
+  ctx.globalAlpha=flame<-0.45?.3:.5;ctx.fillStyle=flame>0.45?flameGradHot:flameGradNorm;
+  tear(cx,fw*1.45,fl*1.12);ctx.fill(); // 外層柔光
+  ctx.globalAlpha=flame<-0.45?.35:.95;tear(cx,fw,fl);ctx.fill(); // 主焰
+  if(flame>0.2){ctx.globalAlpha=.9;ctx.fillStyle="rgba(255,255,255,.92)"; // 白熱焰心
+   tear(cx,fw*.46,fl*.52);ctx.fill();}
+  if(flame>0.45)for(let i=0;i<3;i++){const dy=52+i*fl*.24; // 震波菱形，往後漸淡
+   ctx.globalAlpha=.5-i*.14;ctx.fillStyle="#dff4ff";ctx.beginPath();
+   ctx.moveTo(cx,dy-7);ctx.lineTo(cx+fw*.42,dy);ctx.lineTo(cx,dy+7);ctx.lineTo(cx-fw*.42,dy);
+   ctx.closePath();ctx.fill();}}
+ ctx.globalAlpha=1;
  ctx.drawImage(main?jetSpriteMain:jetSpriteWing,-110,-75,220,150);
+ if(flame<-0.45){ctx.fillStyle="rgba(38,44,52,.62)"; // 熄火：噴嘴變暗灰，不死黑
+  for(const sd of[-1,1]){ctx.beginPath();ctx.ellipse(sd*(main?34:22),34,13,8,0,0,6.29);ctx.fill();}}
  ctx.restore();}
 function draw(){ctx.save();
  if(shake>.4)ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);
  drawScene();
- const burner=(keys.ShiftLeft||keys.ShiftRight)&&!P.over&&state==="play";
- if(burner){ctx.strokeStyle="#ffffff88";ctx.lineWidth=2; // speed lines
-  for(let i=0;i<16;i++){const x=Math.random()*W,y=Math.random()*H;
-   ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+(x-W/2)*.14,y+44);ctx.stroke();}}
+ if(state==="play"&&((ram&&!ram.charging)||P.throttle>0.6)){ // 明顯速度特效：放射狀速線，發射衝撞時最密最長
+  const n=(ram&&!ram.charging)?34:10,len=(ram&&!ram.charging)?105:34;
+  ctx.lineCap="round";
+  for(let i=0;i<n;i++){const x=Math.random()*W,y=Math.random()*H;
+   ctx.strokeStyle=(ram&&!ram.charging)?"rgba(255,255,255,.75)":"rgba(255,255,255,.38)";
+   ctx.lineWidth=(ram&&!ram.charging)?3:2;ctx.beginPath();ctx.moveTo(x,y);
+   ctx.lineTo(x+(x-W/2)*.22,y+len*(0.6+Math.random()*.7));ctx.stroke();}}
  powerups.forEach(p=>{ctx.save();ctx.translate(p.x,p.y);
   ctx.fillStyle=p.kind==="life"?"#2fbf5a":"#f2b62a";ctx.beginPath();ctx.arc(0,0,17,0,6.29);ctx.fill();
   ctx.fillStyle="#fff";ctx.font="bold 17px sans-serif";ctx.textAlign="center";ctx.textBaseline="middle";
@@ -354,11 +876,37 @@ function draw(){ctx.save();
  ctx.fillStyle="#ffd9d4";ctx.beginPath();
  for(const b of ebullets){const r=2*b.z+.7;ctx.moveTo(b.x+r,b.y);ctx.arc(b.x,b.y,r,0,6.29);}ctx.fill();
  if(state==="play"&&P.dead===0&&!(P.inv>0&&frame%6<3)){
-  if(P.dual)drawJet(P.x+73,P.y+15,P.tilt,.47,burner,false);
-  drawJet(P.x,P.y,P.tilt,.60,burner,true);}
+  if(P.dual&&!(ram&&ram.charging&&ram.source==="dual"))drawJet(WING.x,WING.y,WING.tilt,.47,P.throttle,false); // 被甩到左/右方的實際位置；集氣中僚機就是放大那台，不重複畫
+  drawJet(P.x,P.y,P.tilt,.60*(1-P.throttle*.05),P.throttle,true);}
+ if(ram&&ram.charging){const k=ram.t/RAM_GROW; // 集氣光暈與收縮圈
+  const cg=ctx.createRadialGradient(ram.x,ram.y,6,ram.x,ram.y,120*ram.scale);
+  cg.addColorStop(0,"rgba(140,225,255,"+(.16+.3*k)+")");cg.addColorStop(1,"rgba(140,225,255,0)");
+  ctx.fillStyle=cg;ctx.beginPath();ctx.arc(ram.x,ram.y,120*ram.scale,0,6.29);ctx.fill();
+  for(let i=0;i<2;i++){const ph=((frame*.045)+i*.5)%1,rr=(150-95*ph)*(.55+.45*k);
+   ctx.globalAlpha=(1-ph)*(.25+.55*k);ctx.strokeStyle="#aee9ff";ctx.lineWidth=2.5;
+   ctx.beginPath();ctx.ellipse(ram.x,ram.y,rr,rr*.72,0,0,6.29);ctx.stroke();}
+  ctx.globalAlpha=1;}
+ if(ram)drawJet(ram.x,ram.y,0,ram.scale,ram.charging?.4+1.6*(ram.t/RAM_GROW):2,false); // 集氣中尾焰漸強，發射後全開壓過蜂群
+ if(shrinkWing){const k=shrinkWing.t/SHRINK_FRAMES; // 中斷機縮小中：收縮光圈＋機身由放大尺寸縮回僚機尺寸
+  ctx.globalAlpha=.75*(1-k)+.2;ctx.strokeStyle="#8dff9a";ctx.lineWidth=2.5;
+  ctx.beginPath();ctx.ellipse(shrinkWing.x,shrinkWing.y,92*shrinkWing.scale,66*shrinkWing.scale,0,0,6.29);ctx.stroke();ctx.globalAlpha=1;
+  drawJet(shrinkWing.x,shrinkWing.y,WING.tilt,shrinkWing.scale,P.throttle,false);}
  parts.forEach(p=>{const a=Math.max(0,p.life/p.max);
   if(p.c==="ring"){ctx.strokeStyle="rgba(255,200,90,"+(a*.9)+")";ctx.lineWidth=4;
    ctx.beginPath();ctx.arc(p.x,p.y,p.r*(1.7-a)+8,0,6.29);ctx.stroke();}
+  else if(p.c==="smoke"){const rr=p.r*(2.5-a*1.5); // 煙團邊散邊膨脹、邊淡出
+   const sg=ctx.createRadialGradient(p.x,p.y,rr*.1,p.x,p.y,rr);
+   sg.addColorStop(0,"rgba(202,212,224,"+(a*.44)+")");
+   sg.addColorStop(.55,"rgba(152,164,180,"+(a*.26)+")");
+   sg.addColorStop(1,"rgba(140,152,168,0)");
+   ctx.fillStyle=sg;ctx.beginPath();ctx.arc(p.x,p.y,rr,0,6.29);ctx.fill();}
+  else if(p.c==="charge"){ctx.globalAlpha=a;ctx.strokeStyle="#bdf0ff";ctx.lineWidth=1.8;
+   ctx.lineCap="round";ctx.beginPath();ctx.moveTo(p.x,p.y);
+   ctx.lineTo(p.x-p.vx*2.2,p.y-p.vy*2.2);ctx.stroke();
+   ctx.fillStyle="#ffffff";ctx.beginPath();ctx.arc(p.x,p.y,p.r*a+.6,0,6.29);ctx.fill();ctx.globalAlpha=1;}
+  else if(p.c==="streak"){ctx.globalAlpha=a*.55;ctx.strokeStyle="#cfeeff";
+   ctx.lineWidth=p.r;ctx.lineCap="round";ctx.beginPath();
+   ctx.moveTo(p.x,p.y);ctx.lineTo(p.x-p.vx*1.6,p.y-p.vy*2.4);ctx.stroke();ctx.globalAlpha=1;}
   else{ctx.globalAlpha=a;ctx.fillStyle=p.c;ctx.beginPath();ctx.arc(p.x,p.y,p.r*a+0.6,0,6.29);ctx.fill();ctx.globalAlpha=1;}});
  ctx.font="bold 21px sans-serif";ctx.textAlign="center";
  for(const p of pops){ctx.globalAlpha=Math.min(1,p.life/26);ctx.fillStyle=p.c;ctx.fillText(p.txt,p.x,p.y);}
@@ -371,39 +919,93 @@ function draw(){ctx.save();
  ctx.fillText("SCORE "+score,12,28);
  ctx.textAlign="center";ctx.fillText("WAVE "+Math.max(1,wave)+"　"+SCENES[scenery].name,W/2,28);
  ctx.textAlign="right";ctx.fillText("HI "+Math.max(hi,score),W-12,28);
- ctx.textAlign="left";ctx.font="bold 17px sans-serif";
- ctx.fillText("殘機 "+"✈".repeat(Math.max(0,lives)),16,H-14);
- if(combo>=3){ctx.fillStyle="#ffd94d";ctx.textAlign="right";
-  ctx.fillText(combo+" COMBO",W-16,H-14);}
- // burner heat
- ctx.fillStyle="#0009";ctx.fillRect(W/2-90,H-24,180,10);
- ctx.fillStyle=P.over?"#ff5a4d":P.heat>70?"#ffb340":"#7fd4ff";
- ctx.fillRect(W/2-88,H-22,176*P.heat/100,6);
+ ctx.textAlign="left";ctx.font="bold 17px sans-serif";ctx.fillStyle="#fff";
+ ctx.fillText("殘機",16,H-14);
+ for(let i=0;i<Math.max(0,lives);i++){ctx.fillStyle="#ffffff"; // 生命值：一架架白飛機
+  ctx.font="bold 19px sans-serif";ctx.fillText("✈",58+i*24,H-14);}
+ if(lifeAnim){const t=lifeAnim.t,k=Math.min(1,t/18); // 發動消耗那架：白→紅，停留後淡出消失
+  const g=Math.round(255-(255-56)*k),b=Math.round(255-(255-42)*k);
+  ctx.globalAlpha=t<38?1:Math.max(0,1-(t-38)/17);
+  ctx.fillStyle="rgb(255,"+g+","+b+")";
+  ctx.font="bold "+Math.round(19+5*Math.sin(Math.min(1,t/30)*Math.PI))+"px sans-serif";
+  ctx.fillText("✈",58+lifeAnim.slot*24+(t>=18&&t<38?(Math.random()-.5)*2:0),H-14-Math.max(0,t-30)*.55);
+  ctx.globalAlpha=1;}
+ if(combo>=3){ // COMBO 放中上（HUD 下方置中），透明無底色無邊框（Chang 2027-01-01）
+  const ct=combo+" COMBO";ctx.font="bold 21px sans-serif";
+  ctx.save();ctx.shadowColor="rgba(0,0,0,.55)";ctx.shadowBlur=4;ctx.shadowOffsetY=1;
+  ctx.fillStyle="#ffd94d";ctx.textAlign="center";ctx.fillText(ct,W/2,70);ctx.restore();}
+ const queen=enemies.find(e=>e.type==="queen"&&e.hp>0);
+ if(queen&&state==="play"){const bw=Math.round(380*queen.cfg.size),bx=(W-bw)/2,by=84,fr=Math.max(0,queen.hp/queen.maxhp);
+  ctx.fillStyle="#ffd94d";ctx.font="bold 16px sans-serif";ctx.textAlign="center";
+  const merging=queen.mode==="merge";
+  ctx.fillText(merging?"左右女王合體中":queen.name+(queen.headGone?"　JetZ×"+queenJetZLeft(queen):"")+(fr<.34?"　狂暴!":""),W/2,by-6);
+  ctx.fillStyle="rgba(10,10,24,.55)";ctx.fillRect(bx,by,bw,12);
+  ctx.fillStyle=fr<.34&&!merging?"#ff3040":queen.cfg.bar;
+  ctx.fillRect(bx,by,bw*(merging?queenMergePose(queen).progress:fr),12);
+  ctx.strokeStyle="#ffffffaa";ctx.lineWidth=1.5;ctx.strokeRect(bx,by,bw,12);}
+ // 中下集氣條已移除（Chang 2027-01-01）：集氣感由僚機放大、粒子匯聚、光圈、震動、尾焰與音高呈現，
+ // 右下 JetZ 鈕外圈仍顯示進度；P.heat 只留作內部冷卻計時，不再畫量條。
+ const charging=ram&&ram.charging;
  ctx.fillStyle="#fff";ctx.font="12px sans-serif";ctx.textAlign="center";
- ctx.fillText(P.over?"後燃器過熱":"後燃器",W/2,H-28);
- if(waveMsg>0&&state==="play"){ctx.fillStyle="#ffffff";ctx.font="bold 44px sans-serif";ctx.textAlign="center";
-  ctx.globalAlpha=Math.min(1,waveMsg/40);ctx.fillText("WAVE "+wave,W/2,H/2-70);
-  ctx.font="bold 22px sans-serif";ctx.fillText(SCENES[scenery].name+"上空　敵編隊接近",W/2,H/2-34);ctx.globalAlpha=1;}
+ ctx.fillText(charging?"JetZ 集氣中　放開中斷":shrinkWing?"中斷機縮小變僚機":ram?"JetZ 衝撞中!":P.over?"JetZ 冷卻中":lives<=0?"最後一台，無法 JetZ":"按住 JetZ 集氣",W/2,H-18);
+ if(state==="play"){ // 右下 JetZ 鈕（手機按住集氣、放開中斷）：只寫 JetZ
+  const lastLife=lives<=0; // 最後一命：紅鈕變透明、無法使用（Chang 2027-01-01）
+  const ready=!ram&&!shrinkWing&&!P.over&&!lastLife;
+  ctx.save();
+  if(lastLife&&!charging){ // 透明停用：不填紅色，只留淡淡外圈與半透明字
+   ctx.globalAlpha=.32;
+   ctx.beginPath();ctx.arc(W-62,H-62,46,0,6.29);
+   ctx.strokeStyle="#ffffff";ctx.lineWidth=2;ctx.stroke();
+   ctx.fillStyle="#fff";ctx.textAlign="center";ctx.textBaseline="middle";
+   ctx.font="bold 27px sans-serif";ctx.fillText("JetZ",W-62,H-62);
+   ctx.textBaseline="alphabetic";
+  }else{
+   ctx.globalAlpha=(ready||charging)?.95:.45;
+   ctx.fillStyle=charging?"#ff4a38":ready?"#e8382a":"#5a6470";
+   ctx.beginPath();ctx.arc(W-62,H-62,charging?48:46,0,6.29);ctx.fill();
+   ctx.strokeStyle="#ffffffcc";ctx.lineWidth=3;ctx.stroke();
+   if(charging){ctx.strokeStyle="#ffffff";ctx.lineWidth=5;ctx.lineCap="round"; // 集氣進度圈
+    ctx.beginPath();ctx.arc(W-62,H-62,53,-Math.PI/2,-Math.PI/2+6.283*(ram.t/RAM_GROW));ctx.stroke();}
+   ctx.fillStyle="#fff";ctx.textAlign="center";ctx.textBaseline="middle";
+   ctx.font="bold 27px sans-serif";ctx.fillText("JetZ",W-62,H-62);
+   ctx.textBaseline="alphabetic";
+  }
+  ctx.restore();}
+ if(waveMsg>0&&state==="play"){const qs=queenStageForWave(wave);
+  ctx.fillStyle="#ffffff";ctx.font="bold 44px sans-serif";ctx.textAlign="center";
+  ctx.globalAlpha=Math.min(1,waveMsg/40);
+  ctx.fillText(wave>=DROP_MIN_WAVE?"最終 BOSS":"WAVE "+wave,W/2,H/2-70);
+  ctx.font="bold 22px sans-serif";
+  ctx.fillText(wave>=DROP_MIN_WAVE?"掉寶率最低　左右女王合體接近":
+   qs?qs.name+"接近":SCENES[scenery].name+"上空　敵編隊接近",W/2,H/2-34);ctx.globalAlpha=1;}
  if(paused){ctx.fillStyle="#000a";ctx.fillRect(0,0,W,H);ctx.fillStyle="#fff";
   ctx.font="bold 42px sans-serif";ctx.textAlign="center";ctx.fillText("暫停",W/2,H/2);}
  if(state==="title"){ctx.fillStyle="#04102acc";ctx.fillRect(0,0,W,H);
   ctx.textAlign="center";ctx.fillStyle="#ffd94d";ctx.font="bold 96px sans-serif";ctx.fillText("JetZ",W/2,250);
-  ctx.fillStyle="#fff";ctx.font="bold 23px sans-serif";
-  ctx.fillText("F-14主角機 × 蜂群編隊",W/2,322);
-  ctx.font="18px sans-serif";
-  ctx.fillText("敵機列隊在前方，輪流俯衝撲向你",W/2,402);
-  ctx.fillText("俯衝中擊落，分數加倍",W/2,440);
-  ctx.fillText("手機拖曳移動、自動射擊",W/2,502);
-  ctx.fillText("金色領隊掉「雙」：雙機合體",W/2,540);
+  ctx.fillStyle="#fff";ctx.font="20px sans-serif";
+  ctx.fillText("手機：拖曳移動、射擊",W/2,430);
+  ctx.fillText("電腦：方向鍵／WASD 移動",W/2,476);
+  ctx.fillText("空白鍵／Ctrl 射擊",W/2,522);
+  ctx.fillText("按住 JetZ／Z 集氣",W/2,568);
+  ctx.fillText("搖桿：移動／射擊／按住集氣",W/2,696);
+  ctx.fillText("未滿放開中斷，滿格發動",W/2,614);
+  ctx.fillText("P 暫停",W/2,656);
   if(frame%70<46){ctx.fillStyle="#8dff9a";ctx.font="bold 27px sans-serif";
-   ctx.fillText("點畫面出擊",W/2,642);}
+   ctx.fillText("點畫面出擊",W/2,724);}
   drawJet(W/2,842,Math.sin(frame*.03)*.35,.875,true,true);}
+ if(state==="clear"){ctx.fillStyle="#2a0a2acc";ctx.fillRect(0,0,W,H);
+  ctx.textAlign="center";ctx.fillStyle="#ffd94d";ctx.font="bold 58px sans-serif";ctx.fillText("雙頭大女王蜂擊破!",W/2,400);
+  ctx.fillStyle="#fff";ctx.font="bold 30px sans-serif";ctx.fillText("MISSION CLEAR",W/2,470);
+  ctx.font="bold 26px sans-serif";ctx.fillText("SCORE "+score+"　WAVE "+wave,W/2,540);
+  if(frame%70<46){ctx.fillStyle="#8dff9a";ctx.fillText("點畫面再出擊",W/2,640);}}
  if(state==="over"){ctx.fillStyle="#20060acc";ctx.fillRect(0,0,W,H);
   ctx.textAlign="center";ctx.fillStyle="#ff8a7a";ctx.font="bold 50px sans-serif";ctx.fillText("MISSION END",W/2,420);
   ctx.fillStyle="#fff";ctx.font="bold 26px sans-serif";
   ctx.fillText("SCORE "+score+"　WAVE "+wave,W/2,510);
   if(frame%70<46){ctx.fillStyle="#8dff9a";ctx.fillText("點畫面再出擊",W/2,620);}}
 }
-function loop(){update();draw();requestAnimationFrame(loop);}
+function loop(t){requestAnimationFrame(loop); // 先排下一幀，單幀錯誤不殺死畫面
+ if(t){bgDt=lastT?Math.min(2,Math.max(.25,(t-lastT)/16.667)):1;lastT=t;}
+ try{update();}catch(e){} draw();}
 loop();
 </script></body></html>
